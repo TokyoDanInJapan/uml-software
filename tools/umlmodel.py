@@ -351,7 +351,7 @@ class Model:
                 self.elements[element.name] = known
             elif known.kind != element.kind:
                 self.conflicts.append(
-                    f"{element.place}: {element.name} is a {element.kind} here, but a {known.kind} in {known.place}")
+                    f"{element.place}: {element.name} has the kind {element.kind} here, but {known.kind} in {known.place}")
                 continue
             for name, attribute in element.attributes.items():
                 before = known.attributes.setdefault(name, attribute)

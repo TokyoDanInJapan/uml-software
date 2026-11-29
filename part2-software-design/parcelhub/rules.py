@@ -83,7 +83,7 @@ def check_types(m: Model, r) -> None:
                 if a is None:
                     r.fail(f"{o.name}: {o.instance_of} has no attribute {name}.")
                 elif not fits(m, text, a.type):
-                    r.fail(f"{o.name}: the value {text} of {name} is not a {a.type}.")
+                    r.fail(f"{o.name}: the value {text} of {name} does not fit the type {a.type}.")
 
 
 def check_profile(m: Model, r) -> None:
@@ -106,7 +106,7 @@ def check_profile(m: Model, r) -> None:
             if tag not in tags:
                 r.fail(f"{e.name}: no stereotype of {e.name} has the tag {tag}.")
             elif not fits(m, e.tags[tag], tags[tag].type):
-                r.fail(f"{e.name}: the value {e.tags[tag]} of the tag {tag} is not a {tags[tag].type}.")
+                r.fail(f"{e.name}: the value {e.tags[tag]} of the tag {tag} does not fit the type {tags[tag].type}.")
         for tag, definition in tags.items():
             if tag not in e.tags and not (definition.multiplicity or "1").startswith("0"):
                 r.fail(f"{e.name}: the tag {tag} has no value.")

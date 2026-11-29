@@ -66,7 +66,7 @@ MISTAKES += [
     ("PH05", "|CodeCache|\n:Look", "|MessagingGateway|\n:Look", "runs on MessagingGateway, outside LockerFirmware"),
     ("PH05", "Available --> OutOfService : FaultDetected", "Available --> OutOfService : ReserveCompartment [x]", "can fire together"),
     ("PH06", "ramMiB = 512", "ramMiB = 256", "more than half of the 256 MiB"),
-    ("PH06", "memoryBudgetMiB = 256", "memoryBudgetMiB = lots", "is not a Integer"),
+    ("PH06", "memoryBudgetMiB = 256", "memoryBudgetMiB = lots", "does not fit the type Integer"),
     ("PH06", "@startuml PH06_CampusNetwork", "@startuml X1\nmainframe deployment CityNetwork\n"
      'node "database : ManagedDatabase" as database {\nartifact "x" as LockerFirmwareImage\n}\n@enduml\n'
      "@startuml PH06_CampusNetwork", "LockerFirmwareImage is on board and on database"),
