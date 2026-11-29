@@ -1,0 +1,223 @@
+' The interface view of ParcelHub (module S5).
+' An operation is a call that waits for its answer. A reception, marked
+' <<signal>>, takes a signal from a sender that does not wait.
+
+@startuml PH04_ExternalInterfaces
+mainframe class ExternalInterfaces
+skinparam classAttributeIconSize 0
+hide class circle
+hide empty members
+
+interface CarrierApi <<https>> {
+  + bookCompartment(request : BookingRequest) : BookingResponse
+  .. https ..
+  version = "REST over HTTP/2"
+}
+interface RecipientApi <<https>> {
+  + findParcel(query : ParcelQuery) : ParcelInfo
+  .. https ..
+  version = "REST over HTTP/2"
+}
+interface OperatorConsole <<https>> {
+  + showLocker(lockerId : String) : LockerStatus
+  + takeOutOfService(lockerId : String, compartmentNumber : Integer)
+  .. https ..
+  version = "HTML over HTTP/2"
+}
+interface Messaging <<https>> {
+  + send(notification : Notification)
+  .. https ..
+  version = "REST over HTTP/2"
+}
+interface TouchInput <<inProcess>> {
+  + <<signal>> CodeEntered(code : String)
+  + <<signal>> CourierCodeEntered(code : String)
+  .. inProcess ..
+  version = "1"
+}
+@enduml
+
+@startuml PH04_LockerLink
+mainframe class LockerLink
+hide class circle
+hide empty members
+
+interface LockerUplink <<mqtt>> {
+  + <<signal>> DepositEvent(bookingId : String, compartmentNumber : Integer)
+  + <<signal>> CollectionEvent(bookingId : String, collectedOffline : Boolean)
+  + <<signal>> Heartbeat(lockerId : String, firmwareVersion : String)
+  + <<signal>> SyncRequest(lockerId : String)
+  .. mqtt ..
+  version = "5.0"
+}
+interface LockerDownlink <<mqtt>> {
+  + <<signal>> BookingConfirmed(bookingId : String, compartmentNumber : Integer)
+  + <<signal>> CodeIssued(bookingId : String, codeHash : String, compartmentNumber : Integer)
+  + <<signal>> RemoteUnlock(compartmentNumber : Integer)
+  + <<signal>> MaintenanceRequested(lockerId : String)
+  + <<signal>> MaintenanceCompleted(lockerId : String)
+  .. mqtt ..
+  version = "5.0"
+}
+@enduml
+
+@startuml PH04_LockerInterfaces
+mainframe class LockerInterfaces
+skinparam classAttributeIconSize 0
+hide class circle
+hide empty members
+
+interface CodeCheck <<inProcess>> {
+  + checkCode(code : String) : CodeCheckResult
+  .. inProcess ..
+  version = "1"
+}
+interface CodeStore <<inProcess>> {
+  + lookUpHash(codeHash : String) : CodeCheckResult
+  + storeHash(bookingId : String, codeHash : String, compartmentNumber : Integer)
+  .. inProcess ..
+  version = "1"
+}
+interface DoorRequests <<inProcess>> {
+  + <<signal>> OpenRequest(compartmentNumber : Integer)
+  + <<signal>> ReserveRequest(bookingId : String, compartmentNumber : Integer)
+  .. inProcess ..
+  version = "1"
+}
+interface DoorControl <<gpio>> {
+  + <<signal>> UnlockCommand(compartmentNumber : Integer)
+  .. gpio ..
+  version = "1"
+}
+interface DoorEvents <<gpio>> {
+  + <<signal>> DoorClosed(compartmentNumber : Integer)
+  + <<signal>> FaultDetected(compartmentNumber : Integer, doorState : DoorState)
+  .. gpio ..
+  version = "1"
+}
+interface EventQueue <<inProcess>> {
+  + <<signal>> EventReported(bookingId : String, compartmentNumber : Integer)
+  .. inProcess ..
+  version = "1"
+}
+@enduml
+
+@startuml PH04_CloudInterfaces
+mainframe class CloudInterfaces
+skinparam classAttributeIconSize 0
+hide class circle
+hide empty members
+
+interface Bookings <<https>> {
+  + reserve(request : BookingRequest) : BookingResponse
+  + parcelFor(query : ParcelQuery) : ParcelInfo
+  .. https ..
+  version = "gRPC"
+}
+interface ParcelStore <<tcp>> {
+  + save(bookingId : String)
+  + find(bookingId : String) : ParcelInfo
+  .. tcp ..
+  version = "PostgreSQL wire protocol over TLS"
+}
+interface FleetMonitoring <<https>> {
+  + lockerStatus(lockerId : String) : LockerStatus
+  + requestMaintenance(lockerId : String)
+  .. https ..
+  version = "REST over HTTP/2"
+}
+interface FleetEvents <<eventBus>> {
+  + <<signal>> ParcelDeposited(bookingId : String)
+  + <<signal>> ParcelCollected(bookingId : String)
+  + <<signal>> ParcelReturned(bookingId : String)
+  .. eventBus ..
+  version = "CloudEvents 1.0"
+}
+interface BookingEvents <<eventBus>> {
+  + <<signal>> CodeRequested(bookingId : String, recipientPhone : String)
+  .. eventBus ..
+  version = "CloudEvents 1.0"
+}
+interface CodeEvents <<eventBus>> {
+  + <<signal>> CodeGenerated(bookingId : String, codeHash : String)
+  .. eventBus ..
+  version = "CloudEvents 1.0"
+}
+' The only cloud message that carries a code in clear text. Nobody stores it (SR-07).
+interface PickupMessages <<eventBus>> {
+  + <<signal>> PickupCodeReady(bookingId : String, recipientPhone : String, pickupCode : String)
+  .. eventBus ..
+  version = "CloudEvents 1.0"
+}
+@enduml
+
+@startuml PH04_Data
+mainframe class DataContracts
+hide class circle
+hide empty members
+
+class BookingRequest <<dataType>> {
+  parcelId : String
+  size : CompartmentSize
+  recipientPhone : String
+  preferredLockerId : String
+}
+class BookingResponse <<dataType>> {
+  bookingId : String
+  accepted : Boolean
+  lockerId : String [0..1]
+  compartmentNumber : Integer [0..1]
+}
+class ParcelQuery <<dataType>> {
+  recipientPhone : String
+}
+class ParcelInfo <<dataType>> {
+  bookingId : String
+  lockerId : String
+  state : ParcelState
+}
+class Notification <<dataType>> {
+  recipientPhone : String
+  text : String
+}
+class LockerStatus <<dataType>> {
+  lockerId : String
+  online : Boolean
+  compartmentsOutOfService : Integer
+}
+class CodeCheckResult <<dataType>> {
+  isValid : Boolean
+  compartmentNumber : Integer [0..1]
+}
+
+enum CompartmentSize {
+  small
+  medium
+  large
+}
+enum ParcelState {
+  announced
+  inLocker
+  collected
+  expired
+  returned
+}
+BookingRequest ..> CompartmentSize : <<use>>
+ParcelInfo ..> ParcelState : <<use>>
+@enduml
+
+@startuml PH04_InternalSignals
+mainframe class InternalSignals
+hide class circle
+hide empty members
+
+' Signals that a component raises for its own state machines. No interface
+' carries them.
+class CourierAuthenticated <<signal>>
+class CodeAccepted <<signal>>
+class CodeExpired <<signal>>
+class ReturnCompleted <<signal>>
+class SelfTestPassed <<signal>>
+class ConnectionLost <<signal>>
+class ConnectionRestored <<signal>>
+@enduml

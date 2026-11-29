@@ -1,0 +1,39 @@
+' Solution for module S2.
+
+@startuml S2_UseCases
+mainframe uc ParcelHub
+left to right direction
+actor "Carrier system" as CarrierSystem
+actor "Building manager" as BuildingManager
+
+rectangle "ParcelHub" as ParcelHub {
+  usecase "Cancel a booking" as CancelBooking
+  usecase "View the locker status" as ViewLockerStatus
+}
+
+CarrierSystem -- CancelBooking
+BuildingManager -- ViewLockerStatus
+@enduml
+
+@startuml S2_Context
+mainframe cmp ParcelHubContext
+actor "Building manager" as BuildingManager
+component ParcelHubSystem <<systemOfInterest>>
+interface BuildingPortal
+
+ParcelHubSystem -- BuildingPortal
+BuildingManager --( BuildingPortal
+@enduml
+
+@startuml S2_Interfaces
+mainframe class BuildingInterfaces
+skinparam classAttributeIconSize 0
+hide class circle
+hide empty members
+
+interface BuildingPortal <<https>> {
+  + buildingStatus(buildingId : String) : LockerStatus
+  .. https ..
+  version = "REST over HTTP/2"
+}
+@enduml

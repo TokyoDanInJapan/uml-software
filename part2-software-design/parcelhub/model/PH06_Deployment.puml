@@ -1,0 +1,133 @@
+' The deployment view of ParcelHub (module S7).
+' Artifacts package the components, and nodes run the artifacts. Each
+' configuration is a deployment diagram of its own.
+
+@startuml PH06_Artifacts
+mainframe deployment Artifacts
+left to right direction
+
+artifact "locker-firmware.img" as LockerFirmwareImage
+artifact "api-gateway" as ApiGatewayImage
+artifact "booking-service" as BookingServiceImage
+artifact "access-code-service" as AccessCodeServiceImage
+artifact "notification-service" as NotificationServiceImage
+artifact "locker-fleet-service" as LockerFleetServiceImage
+artifact "operator-portal" as OperatorPortalBundle
+artifact "parcelhub-schema.sql" as ParcelSchema
+component LockerFirmware <<firmware>>
+component ApiGateway <<gateway>>
+component BookingService <<service>>
+component AccessCodeService <<service>>
+component NotificationService <<service>>
+component LockerFleetService <<service>>
+component OperatorPortal <<webApp>>
+component ParcelDatabase <<dataStore>>
+
+LockerFirmwareImage ..> LockerFirmware : <<manifest>>
+ApiGatewayImage ..> ApiGateway : <<manifest>>
+BookingServiceImage ..> BookingService : <<manifest>>
+AccessCodeServiceImage ..> AccessCodeService : <<manifest>>
+NotificationServiceImage ..> NotificationService : <<manifest>>
+LockerFleetServiceImage ..> LockerFleetService : <<manifest>>
+OperatorPortalBundle ..> OperatorPortal : <<manifest>>
+ParcelSchema ..> ParcelDatabase : <<manifest>>
+@enduml
+
+@startuml PH06_NodeTypes
+mainframe class NodeTypes
+hide class circle
+hide empty members
+
+' Variation points. Each configuration picks one concrete type for each.
+abstract class LockerBoard <<node>> <<variationPoint>>
+abstract class CloudHosting <<node>> <<variationPoint>>
+abstract class NetworkConnection <<node>> <<variationPoint>>
+
+' The firmware must leave half of the memory free, for updates and logs.
+class StandardBoard <<node>> <<embeddedBoard>> {
+  .. embeddedBoard ..
+  ramMiB = 512
+  cpuCores = 4
+  memoryBudgetMiB = 256
+}
+class LockerUnit <<node>>
+class DoorLock <<node>>
+class PublicCluster <<node>> <<cluster>>
+class ComputeNode <<node>> <<server>> {
+  .. server ..
+  ramMiB = 16384
+  cpuCores = 8
+}
+class CampusServer <<node>> <<server>> {
+  .. server ..
+  ramMiB = 65536
+  cpuCores = 32
+}
+class ManagedDatabase <<node>> <<managedService>>
+class LteModem <<node>> <<network>>
+class EthernetAdapter <<node>> <<network>>
+
+StandardBoard --|> LockerBoard
+PublicCluster --|> CloudHosting
+CampusServer --|> CloudHosting
+LteModem --|> NetworkConnection
+EthernetAdapter --|> NetworkConnection
+
+' At least three nodes, to leave room for the loss of one.
+PublicCluster *-- "nodes 3..*" ComputeNode
+LockerUnit *-- "board 1" LockerBoard
+LockerUnit *-- "connection 1" NetworkConnection
+LockerUnit *-- "locks 12..60" DoorLock
+@enduml
+
+@startuml PH06_CityNetwork
+mainframe deployment CityNetwork
+
+node "lockerUnit : LockerUnit" as lockerUnit {
+  node "board : StandardBoard" as board {
+    artifact "locker-firmware.img" as LockerFirmwareImage
+  }
+  node "modem : LteModem" as modem
+}
+node "hosting : PublicCluster" as hosting {
+  artifact "api-gateway" as ApiGatewayImage
+  artifact "booking-service" as BookingServiceImage
+  artifact "access-code-service" as AccessCodeServiceImage
+  artifact "notification-service" as NotificationServiceImage
+  artifact "locker-fleet-service" as LockerFleetServiceImage
+  artifact "operator-portal" as OperatorPortalBundle
+}
+node "database : ManagedDatabase" as database {
+  artifact "parcelhub-schema.sql" as ParcelSchema
+}
+
+board -- modem
+modem "1..*" -- "1" hosting : MQTT over TLS
+hosting -- database
+@enduml
+
+@startuml PH06_CampusNetwork
+mainframe deployment CampusNetwork
+
+node "lockerUnit : LockerUnit" as lockerUnit {
+  node "board : StandardBoard" as board {
+    artifact "locker-firmware.img" as LockerFirmwareImage
+  }
+  node "adapter : EthernetAdapter" as adapter
+}
+node "hosting : CampusServer" as hosting {
+  artifact "api-gateway" as ApiGatewayImage
+  artifact "booking-service" as BookingServiceImage
+  artifact "access-code-service" as AccessCodeServiceImage
+  artifact "notification-service" as NotificationServiceImage
+  artifact "locker-fleet-service" as LockerFleetServiceImage
+  artifact "operator-portal" as OperatorPortalBundle
+}
+node "database : ManagedDatabase" as database {
+  artifact "parcelhub-schema.sql" as ParcelSchema
+}
+
+board -- adapter
+adapter "1..*" -- "1" hosting : MQTT over TLS
+hosting -- database
+@enduml

@@ -1,0 +1,27 @@
+' Exercise for module F6. A team releases software.
+
+@startuml F6_UseCases
+left to right direction
+actor Developer
+actor Approver
+rectangle "Release pipeline" as Pipeline {
+  usecase "Release a service" as ReleaseService
+  ' TODO 1: add the use cases RunTests and RollBack
+}
+
+Developer -- ReleaseService
+' TODO 2: Approver takes part in ReleaseService.
+' TODO 3: ReleaseService always includes RunTests.
+' TODO 4: RollBack extends ReleaseService, because it only happens after a failure.
+@enduml
+
+@startuml F6_Release
+|BuildServer|
+start
+:Build the image;
+' TODO 5: at the same time, run the unit tests (in BuildServer) and scan the
+'         image (in SecurityScanner). Wait for both.
+' TODO 6: decide "Did everything pass?". If yes, deploy the image (in Cluster).
+'         If no, tell the developer (in BuildServer). Label the branches yes and no.
+stop
+@enduml

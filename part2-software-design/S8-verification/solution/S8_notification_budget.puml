@@ -1,0 +1,29 @@
+' Solution for module S8.
+
+@startuml S8_NotificationBudget
+mainframe req NotificationBudget
+skinparam wrapWidth 320
+hide class circle
+hide empty members
+
+class CloudBackend <<component>>
+class "SR-03 Notification delay" as SR_03 <<systemRequirement>>
+class "SWR-04 Notification path budget" as SWR_04 <<softwareRequirement>> {
+  .. tags ..
+  id = "SWR-04"
+  text = "The cloud back end shall deliver a notification within 45 seconds of a deposit event."
+  subject = CloudBackend
+  constraint = "notificationDelay <= 45"
+}
+class "TC-03 Notification delay test" as TC_03 <<testCase>> {
+  .. tags ..
+  id = "TC-03"
+  subject = CloudBackend
+  method = "test"
+  procedure = "Send 1000 deposit events, and measure the time until the messaging gateway receives each notification."
+}
+
+SWR_04 ..> SR_03 : <<deriveReqt>>
+CloudBackend ..> SWR_04 : <<satisfy>>
+TC_03 ..> SWR_04 : <<verify>>
+@enduml

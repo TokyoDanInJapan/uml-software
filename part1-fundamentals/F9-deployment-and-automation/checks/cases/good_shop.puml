@@ -1,0 +1,5 @@
+@startuml GoodShop
+artifact OrderServiceImage
+component OrderService
+OrderServiceImage ..> OrderService : <<manifest>>
+@enduml

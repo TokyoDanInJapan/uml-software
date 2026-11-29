@@ -1,0 +1,21 @@
+' Exercise for module F2. Model the orders of a web shop.
+
+@startuml F2_Exercise
+skinparam classAttributeIconSize 0
+class Order {
+  ' TODO 1: add three attributes
+  '   number, a public String
+  '   status, a public OrderStatus with the default value placed
+  '   notes, public, with any number of String values
+
+  ' TODO 2: add a derived attribute, itemCount : Integer
+
+  ' TODO 3: add two public operations
+  '   cancel(reason : String) : Boolean
+  '   total() : Money
+}
+
+' TODO 4: add the enumeration OrderStatus: placed, paid, dispatched, cancelled
+
+' TODO 5: add the data type Money, with pence : Integer and currency : String
+@enduml

@@ -1,0 +1,273 @@
+' Reference solution for the capstone, part 2: steps 3 to 7.
+
+@startuml S9_Components
+mainframe class ColdChain
+hide class circle
+hide empty members
+
+class ParcelHubPlatform <<component>> {
+  /coldestTemperature : Celsius = locker.temperatureMonitor.coldest
+  /warmestTemperature : Celsius = locker.temperatureMonitor.warmest
+  /unsafeAfter : Minutes = locker.temperatureMonitor.timeout
+}
+class LockerFirmware <<component>> <<firmware>>
+class TemperatureMonitor <<component>> <<firmware>> {
+  coldest : Celsius = 3
+  warmest : Celsius = 7
+  timeout : Minutes = 15
+  memoryFootprint : MiB = 12
+  .. firmware ..
+  technology = "Rust"
+  owningTeam = "Edge"
+}
+class ChilledCompartmentController
+
+LockerFirmware *-- "temperatureMonitor 1" TemperatureMonitor
+TemperatureMonitor *-- "chilled 0..*" ChilledCompartmentController
+@enduml
+
+@startuml S9_Wiring
+mainframe cmp ColdChain
+interface ColdChainAlerts
+interface ColdChainUplink
+
+component LockerFirmware <<firmware>> {
+  port cloudPort
+  component TemperatureMonitor <<firmware>>
+  component CodeCache <<dataStore>>
+  component CloudConnector <<firmware>>
+  interface CodeBlocking
+  interface ColdChainEvents
+}
+component CloudBackend {
+  port lockerPort
+  port alertPort
+  component LockerFleetService <<service>>
+  component NotificationService <<service>>
+  interface ColdChainRelay
+}
+
+' In the locker: block the code, and queue the report. Neither needs the cloud.
+CodeCache -- CodeBlocking
+TemperatureMonitor --( CodeBlocking
+CloudConnector -- ColdChainEvents
+TemperatureMonitor --( ColdChainEvents
+
+' From the locker to the cloud
+CloudConnector --( ColdChainUplink
+cloudPort --( ColdChainUplink
+cloudPort --> CloudConnector : <<delegate>>
+lockerPort -- ColdChainUplink
+lockerPort --> LockerFleetService : <<delegate>>
+LockerFleetService -- ColdChainUplink
+
+' From the cloud to the grocery chain
+NotificationService -- ColdChainRelay
+LockerFleetService --( ColdChainRelay
+NotificationService --( ColdChainAlerts
+alertPort --( ColdChainAlerts
+alertPort --> NotificationService : <<delegate>>
+@enduml
+
+@startuml S9_PlatformWiring
+mainframe cmp ParcelHubPlatform
+interface ColdChainAlerts
+
+component ParcelHubPlatform {
+  port hubAlertPort
+  component CloudBackend
+}
+
+hubAlertPort --( ColdChainAlerts
+hubAlertPort --> CloudBackend : <<delegate>>
+@enduml
+
+@startuml S9_Interfaces
+skinparam classAttributeIconSize 0
+mainframe class ColdChainInterfaces
+hide class circle
+hide empty members
+
+interface CodeBlocking <<inProcess>> {
+  + <<signal>> BlockCode(bookingId : String)
+  .. inProcess ..
+  version = "1"
+}
+interface ColdChainEvents <<inProcess>> {
+  + <<signal>> ParcelUnsafe(bookingId : String)
+  .. inProcess ..
+  version = "1"
+}
+interface ColdChainUplink <<mqtt>> {
+  + <<signal>> UnsafeParcelReported(bookingId : String, lockerId : String)
+  .. mqtt ..
+  version = "5.0"
+}
+interface ColdChainRelay <<eventBus>> {
+  + <<signal>> ColdChainBroken(bookingId : String, lockerId : String)
+  .. eventBus ..
+  version = "CloudEvents 1.0"
+}
+interface ColdChainAlerts <<https>> {
+  + reportUnsafe(alert : ColdChainAlert)
+  .. https ..
+  version = "REST over HTTP/2"
+}
+class ColdChainAlert <<dataType>> {
+  bookingId : String
+  lockerId : String
+  reason : String
+}
+@enduml
+
+@startuml S9_Signals
+mainframe class ColdChainSignals
+hide class circle
+hide empty members
+' The temperature monitor raises these from the sensor readings.
+class TemperatureOutOfRange <<signal>>
+class TemperatureInRange <<signal>>
+class UnsafeParcelRemoved <<signal>>
+@enduml
+
+@startuml S9_ChilledCompartment
+mainframe stm ChilledCompartmentController::ChilledParcelLifecycle
+state Safe
+state OutOfRange
+state Unsafe
+Unsafe : entry / send BlockCode, send ParcelUnsafe
+
+[*] --> Safe
+Safe --> OutOfRange : TemperatureOutOfRange
+OutOfRange --> Safe : TemperatureInRange
+OutOfRange --> Unsafe : after(15 min)
+Unsafe --> [*] : UnsafeParcelRemoved
+@enduml
+
+@startuml S9_UnsafeParcel
+mainframe sd UnsafeParcel
+participant "temperatureMonitor : TemperatureMonitor" as temperatureMonitor
+participant "codeCache : CodeCache" as codeCache
+participant "cloudConnector : CloudConnector" as cloudConnector
+participant "fleet : LockerFleetService" as fleet
+participant "notifications : NotificationService" as notifications
+actor GroceryChain
+
+note over temperatureMonitor : 15 minutes out of range
+temperatureMonitor ->> codeCache : BlockCode(bookingId)
+temperatureMonitor ->> cloudConnector : ParcelUnsafe(bookingId)
+opt when the locker is online
+  cloudConnector ->> fleet : UnsafeParcelReported(bookingId, lockerId)
+  fleet ->> notifications : ColdChainBroken(bookingId, lockerId)
+  notifications -> GroceryChain : reportUnsafe(alert)
+end
+@enduml
+
+@startuml S9_RefuseCollection
+mainframe sd RefuseCollection
+' A blocked code is not valid, so the collection workflow of PH05 refuses it.
+' Every message stays in the locker, so the refusal works offline.
+actor Recipient
+participant "ui : TouchScreenUi" as ui
+participant "accessControl : AccessControl" as accessControl
+participant "codeCache : CodeCache" as codeCache
+
+Recipient ->> ui : CodeEntered(code)
+ui -> accessControl : checkCode(code)
+accessControl -> codeCache : lookUpHash(codeHash)
+codeCache --> accessControl : not valid, because the code is blocked
+accessControl --> ui : not valid
+ui --> Recipient : call the grocery chain
+@enduml
+
+@startuml S9_NodeTypes
+mainframe class ColdChainNodes
+hide class circle
+hide empty members
+abstract class Refrigeration <<node>> <<variationPoint>>
+class NoCooling <<node>>
+class CoolingUnit <<node>>
+NoCooling --|> Refrigeration
+CoolingUnit --|> Refrigeration
+@enduml
+
+' The existing configurations pick an option too. The same frame heading means
+' the same configuration.
+@startuml S9_CityNetwork
+mainframe deployment CityNetwork
+node "cooling : NoCooling" as cooling
+@enduml
+
+@startuml S9_CampusNetwork
+mainframe deployment CampusNetwork
+node "cooling : NoCooling" as cooling
+@enduml
+
+@startuml S9_GroceryNetwork
+mainframe deployment GroceryNetwork
+node "lockerUnit : LockerUnit" as lockerUnit {
+  node "board : StandardBoard" as board {
+    artifact "locker-firmware.img" as LockerFirmwareImage
+  }
+  node "modem : LteModem" as modem
+  node "cooling : CoolingUnit" as cooling
+}
+node "hosting : PublicCluster" as hosting {
+  artifact "api-gateway" as ApiGatewayImage
+  artifact "booking-service" as BookingServiceImage
+  artifact "access-code-service" as AccessCodeServiceImage
+  artifact "notification-service" as NotificationServiceImage
+  artifact "locker-fleet-service" as LockerFleetServiceImage
+  artifact "operator-portal" as OperatorPortalBundle
+}
+node "database : ManagedDatabase" as database {
+  artifact "parcelhub-schema.sql" as ParcelSchema
+}
+board -- modem
+board -- cooling
+modem "1..*" -- "1" hosting : MQTT over TLS
+hosting -- database
+@enduml
+
+@startuml S9_Verification
+mainframe req ColdChainVerification
+skinparam wrapWidth 320
+hide class circle
+hide empty members
+
+class ParcelHubPlatform <<component>>
+class TemperatureMonitor <<component>> <<firmware>>
+class "SR-09 Lowest temperature" as SR_09 <<systemRequirement>>
+class "SR-10 Highest temperature" as SR_10 <<systemRequirement>>
+class "SR-11 Unsafe parcel" as SR_11 <<systemRequirement>>
+class "SWR-05 Unsafe parcel timer" as SWR_05 <<softwareRequirement>> {
+  .. tags ..
+  id = "SWR-05"
+  text = "The temperature monitor shall start the timer at the first reading outside the range, and shall stop it after 15 minutes."
+  subject = TemperatureMonitor
+  constraint = "timeout <= 15"
+}
+class "TC-09 Temperature range test" as TC_09 <<testCase>> {
+  .. tags ..
+  id = "TC-09"
+  subject = ParcelHubPlatform
+  method = "test"
+  procedure = "Run a refrigerated locker for 24 hours at an outside temperature of 35, then of -10 degrees Celsius. Record the coldest and the warmest reading."
+}
+class "TC-11 Cold chain test" as TC_11 <<testCase>> {
+  .. tags ..
+  id = "TC-11"
+  subject = TemperatureMonitor
+  method = "test"
+  procedure = "Heat a compartment to 9 degrees Celsius. After 15 minutes, check that the locker refuses the code, with and without a network, and that the grocery chain is told."
+}
+
+SWR_05 ..> SR_11 : <<deriveReqt>>
+ParcelHubPlatform ..> SR_09 : <<satisfy>>
+ParcelHubPlatform ..> SR_10 : <<satisfy>>
+ParcelHubPlatform ..> SR_11 : <<satisfy>>
+TemperatureMonitor ..> SWR_05 : <<satisfy>>
+TC_09 ..> SR_09 : <<verify>>
+TC_09 ..> SR_10 : <<verify>>
+TC_11 ..> SWR_05 : <<verify>>
+@enduml

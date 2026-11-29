@@ -1,0 +1,40 @@
+' Solution for module F7.
+
+@startuml F7_Contracts
+skinparam classAttributeIconSize 0
+interface SignInApi {
+  + signIn(email : String, password : String) : String
+}
+interface UserStore {
+  + findUser(email : String) : String
+}
+interface AuditEvents {
+  + <<signal>> SignInFailed(email : String)
+}
+class SignInService
+class UserDatabase
+class AuditLog
+
+SignInService ..|> SignInApi
+UserDatabase ..|> UserStore
+AuditLog ..|> AuditEvents
+SignInService ..> UserStore : <<use>>
+SignInService ..> AuditEvents : <<use>>
+@enduml
+
+@startuml F7_SignIn
+actor Shopper
+participant "signIn : SignInService" as signIn
+participant "users : UserDatabase" as users
+participant "audit : AuditLog" as audit
+
+Shopper -> signIn : signIn(email, password)
+signIn -> users : findUser(email)
+users --> signIn : user
+alt the password is right
+  signIn --> Shopper : session
+else the password is wrong
+  signIn ->> audit : SignInFailed(email)
+  signIn --> Shopper : refused
+end
+@enduml

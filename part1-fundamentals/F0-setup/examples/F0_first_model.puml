@@ -1,0 +1,13 @@
+' A first model, to check that the tools work.
+
+@startuml F0_FirstModel
+class Greeter {
+  greeting : String = "Hello, UML"
+  replicas : Integer = 1
+}
+class Team {
+  name : String
+}
+
+Greeter "0..*" -- "owner 1" Team
+@enduml

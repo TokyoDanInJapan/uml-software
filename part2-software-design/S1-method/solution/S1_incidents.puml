@@ -1,0 +1,34 @@
+' Solution for module S1.
+
+@startuml S1_IncidentProfile
+hide class circle
+hide empty members
+
+class Class <<metaclass>>
+class incident <<stereotype>> {
+  id : String
+  severity : Severity
+  affects : String
+  timeToRestore : Hours [0..1]
+}
+enum Severity {
+  minor
+  major
+  critical
+}
+
+incident --> Class : <<extension>>
+@enduml
+
+@startuml S1_Incidents
+hide class circle
+hide empty members
+
+class "Doors stay shut" as INC_0042 <<incident>> {
+  .. incident ..
+  id = "INC-0042"
+  severity = critical
+  affects = DoorDriver
+  timeToRestore = 1.5
+}
+@enduml

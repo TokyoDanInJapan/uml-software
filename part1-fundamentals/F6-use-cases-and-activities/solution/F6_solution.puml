@@ -1,0 +1,38 @@
+' Solution for module F6.
+
+@startuml F6_UseCases
+left to right direction
+actor Developer
+actor Approver
+rectangle "Release pipeline" as Pipeline {
+  usecase "Release a service" as ReleaseService
+  usecase "Run the tests" as RunTests
+  usecase "Roll back" as RollBack
+}
+
+Developer -- ReleaseService
+Approver -- ReleaseService
+ReleaseService ..> RunTests : <<include>>
+RollBack ..> ReleaseService : <<extend>>
+@enduml
+
+@startuml F6_Release
+|BuildServer|
+start
+:Build the image;
+fork
+  :Run the unit tests;
+fork again
+  |SecurityScanner|
+  :Scan the image;
+end fork
+|BuildServer|
+if (Did everything pass?) then (no)
+  |BuildServer|
+  :Tell the developer;
+else (yes)
+  |Cluster|
+  :Deploy the image;
+endif
+stop
+@enduml

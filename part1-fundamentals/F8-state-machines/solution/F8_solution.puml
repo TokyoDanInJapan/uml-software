@@ -1,0 +1,24 @@
+' Solution for module F8.
+
+@startuml F8_JobLifecycle
+state Queued
+state Running
+state Succeeded
+state Failed
+state DeadLetter
+state Cancelled
+Running : entry / start the timer
+Running : exit / stop the timer
+
+[*] --> Queued : / retries = 0
+Queued --> Running : Dispatch
+Queued --> Cancelled : Cancel
+Running --> Succeeded : Completed
+Running --> Failed : Failure
+Running --> Failed : after(10 min)
+Failed --> Queued : Retry [retries < maxRetries] / retries = retries + 1
+Failed --> DeadLetter : Retry [retries >= maxRetries]
+Succeeded --> [*]
+DeadLetter --> [*]
+Cancelled --> [*]
+@enduml

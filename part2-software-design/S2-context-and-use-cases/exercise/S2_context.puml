@@ -1,0 +1,27 @@
+' Exercise for module S2. Extend the ParcelHub context.
+
+@startuml S2_UseCases
+mainframe uc ParcelHub
+left to right direction
+actor "Carrier system" as CarrierSystem
+
+rectangle "ParcelHub" as ParcelHub {
+  usecase "Cancel a booking" as CancelBooking
+  ' TODO 2: add the use case ViewLockerStatus
+}
+
+' TODO 1: connect the carrier system to CancelBooking
+' TODO 2: add the actor BuildingManager, and connect it to ViewLockerStatus
+@enduml
+
+@startuml S2_Context
+mainframe cmp ParcelHubContext
+component ParcelHubSystem <<systemOfInterest>>
+
+' TODO 3: add the interface BuildingPortal. ParcelHub provides it, and the
+'         building manager requires it.
+@enduml
+
+' TODO 4: define BuildingPortal in a class diagram S2_Interfaces. Its protocol is
+'         https, with the version "REST over HTTP/2". It has the operation
+'         buildingStatus(buildingId : String) : LockerStatus

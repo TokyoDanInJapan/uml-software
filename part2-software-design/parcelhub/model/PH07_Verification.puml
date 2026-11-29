@@ -1,0 +1,155 @@
+' The verification view of ParcelHub (module S8).
+' Software requirements give one component its share of a system requirement.
+' Claims say which element satisfies a requirement. Test cases verify them.
+
+@startuml PH07_SoftwareRequirements
+mainframe req SoftwareRequirements
+skinparam wrapWidth 320
+hide class circle
+hide empty members
+
+class "SWR-01 Local code retention" as SWR_01 <<softwareRequirement>> {
+  .. tags ..
+  id = "SWR-01"
+  text = "The code cache shall keep each code hash for at least 24 hours after its last synchronisation."
+  subject = CodeCache
+  constraint = "retention >= 24"
+}
+class "SWR-02 Unlock path budget" as SWR_02 <<softwareRequirement>> {
+  .. tags ..
+  id = "SWR-02"
+  text = "The locker firmware shall unlock a door within 1.5 seconds of a valid code."
+  subject = LockerFirmware
+  constraint = "unlockLatency <= 1.5"
+}
+class "SWR-03 Hashed code storage" as SWR_03 <<softwareRequirement>> {
+  .. tags ..
+  id = "SWR-03"
+  text = "The access code service shall store only salted hashes of pickup codes."
+  subject = AccessCodeService
+  constraint = "storesHashesOnly"
+}
+class "SR-05 Offline operation" as SR_05 <<systemRequirement>>
+class "SR-04 Door open latency" as SR_04 <<systemRequirement>>
+class "SR-07 No clear-text codes" as SR_07 <<systemRequirement>>
+
+SWR_01 ..> SR_05 : <<deriveReqt>>
+SWR_02 ..> SR_04 : <<deriveReqt>>
+SWR_03 ..> SR_07 : <<deriveReqt>>
+@enduml
+
+@startuml PH07_Claims
+mainframe req Claims
+hide class circle
+hide members
+left to right direction
+
+class ParcelHubPlatform <<component>>
+class LockerFirmware <<component>> <<firmware>>
+class CodeCache <<component>> <<dataStore>>
+class AccessCodeService <<component>> <<service>>
+class "SR-01 Collect with code" as SR_01 <<systemRequirement>>
+class "SR-02 Code validity period" as SR_02 <<systemRequirement>>
+class "SR-03 Notification delay" as SR_03 <<systemRequirement>>
+class "SR-04 Door open latency" as SR_04 <<systemRequirement>>
+class "SR-05 Offline operation" as SR_05 <<systemRequirement>>
+class "SR-06 API availability" as SR_06 <<systemRequirement>>
+class "SR-07 No clear-text codes" as SR_07 <<systemRequirement>>
+class "SWR-01 Local code retention" as SWR_01 <<softwareRequirement>>
+class "SWR-02 Unlock path budget" as SWR_02 <<softwareRequirement>>
+class "SWR-03 Hashed code storage" as SWR_03 <<softwareRequirement>>
+
+ParcelHubPlatform ..> SR_01 : <<satisfy>>
+ParcelHubPlatform ..> SR_02 : <<satisfy>>
+ParcelHubPlatform ..> SR_03 : <<satisfy>>
+ParcelHubPlatform ..> SR_04 : <<satisfy>>
+ParcelHubPlatform ..> SR_05 : <<satisfy>>
+ParcelHubPlatform ..> SR_06 : <<satisfy>>
+ParcelHubPlatform ..> SR_07 : <<satisfy>>
+CodeCache ..> SWR_01 : <<satisfy>>
+LockerFirmware ..> SWR_02 : <<satisfy>>
+AccessCodeService ..> SWR_03 : <<satisfy>>
+@enduml
+
+@startuml PH07_TestCases
+mainframe req TestCases
+skinparam wrapWidth 320
+hide class circle
+hide empty members
+
+class "TC-01 Collection with a valid code" as TC_01 <<testCase>> {
+  .. tags ..
+  id = "TC-01"
+  subject = ParcelHubPlatform
+  method = "test"
+  procedure = "Deposit three parcels in one locker. Enter each code, and check that only the matching door opens."
+}
+class "TC-04 Door open latency test" as TC_04 <<testCase>> {
+  .. tags ..
+  id = "TC-04"
+  subject = LockerFirmware
+  method = "test"
+  procedure = "On a locker unit, enter 100 valid codes, and measure the time from the last key press to the lock release."
+}
+class "TC-05 Offline collection test" as TC_05 <<testCase>> {
+  .. tags ..
+  id = "TC-05"
+  subject = ParcelHubPlatform
+  method = "test"
+  procedure = "Disconnect the locker for 24 hours, then collect three parcels with codes issued before the disconnection."
+}
+class "TC-07 Code storage inspection" as TC_07 <<testCase>> {
+  .. tags ..
+  id = "TC-07"
+  subject = AccessCodeService
+  method = "inspection"
+  procedure = "Review the database schema and a production snapshot for clear-text codes."
+}
+class "SR-01 Collect with code" as SR_01 <<systemRequirement>>
+class "SWR-02 Unlock path budget" as SWR_02 <<softwareRequirement>>
+class "SR-05 Offline operation" as SR_05 <<systemRequirement>>
+class "SWR-03 Hashed code storage" as SWR_03 <<softwareRequirement>>
+
+TC_01 ..> SR_01 : <<verify>>
+TC_04 ..> SWR_02 : <<verify>>
+TC_05 ..> SR_05 : <<verify>>
+TC_07 ..> SWR_03 : <<verify>>
+@enduml
+
+@startuml PH07_TestRuns
+mainframe req TestRuns
+hide class circle
+hide empty members
+
+' A run says what happened, on which system. The measured value is in the unit of
+' the attribute that the requirement constrains. TC-05 has not run for this release yet.
+class "TR-01 Run of TC-01" as TR_01 <<testRun>> {
+  .. tags ..
+  id = "TR-01"
+  release = "1.0"
+  system = "locker unit 0017"
+  verdict = pass
+}
+class "TR-04 Run of TC-04" as TR_04 <<testRun>> {
+  .. tags ..
+  id = "TR-04"
+  release = "1.0"
+  system = "locker unit 0017"
+  verdict = pass
+  measured = 1.12
+}
+class "TR-07 Run of TC-07" as TR_07 <<testRun>> {
+  .. tags ..
+  id = "TR-07"
+  release = "1.0"
+  system = "production snapshot"
+  verdict = pass
+}
+class "TC-01 Collection with a valid code" as TC_01 <<testCase>>
+class "TC-04 Door open latency test" as TC_04 <<testCase>>
+class "TC-07 Code storage inspection" as TC_07 <<testCase>>
+
+TR_01 ..> TC_01 : <<executes>>
+TR_04 ..> TC_04 : <<executes>>
+TR_07 ..> TC_07 : <<executes>>
+@enduml

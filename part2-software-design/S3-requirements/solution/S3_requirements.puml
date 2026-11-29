@@ -1,0 +1,27 @@
+' Solution for module S3.
+
+@startuml S3_Requirements
+mainframe req BookingResponse
+skinparam wrapWidth 320
+hide class circle
+hide empty members
+
+class "SN-05 Fast booking" as SN_05 <<stakeholderNeed>> {
+  .. tags ..
+  id = "SN-05"
+  text = "Carriers want an answer to a booking while the parcel is still at the sorting belt."
+  stakeholder = CarrierSystem
+}
+class ParcelHubSystem <<component>> <<systemOfInterest>> {
+  bookingResponseTime : Seconds
+}
+class "SR-08 Booking response time" as SR_08 <<systemRequirement>> {
+  .. tags ..
+  id = "SR-08"
+  text = "The Carrier API shall respond to a booking request within 0.5 seconds."
+  subject = ParcelHubSystem
+  constraint = "bookingResponseTime <= 0.5"
+}
+
+SR_08 ..> SN_05 : <<deriveReqt>>
+@enduml

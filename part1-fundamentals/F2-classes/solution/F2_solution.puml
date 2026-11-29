@@ -1,0 +1,24 @@
+' Solution for module F2.
+
+@startuml F2_Solution
+skinparam classAttributeIconSize 0
+class Order {
+  + number : String
+  + status : OrderStatus = placed
+  + notes : String [0..*]
+  /itemCount : Integer
+  --
+  + cancel(reason : String) : Boolean
+  + total() : Money
+}
+enum OrderStatus {
+  placed
+  paid
+  dispatched
+  cancelled
+}
+class Money <<dataType>> {
+  pence : Integer
+  currency : String
+}
+@enduml

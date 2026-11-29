@@ -1,0 +1,35 @@
+' Exercise for module F7. Draw how a shopper signs in. Do not change F7_Contracts.
+
+@startuml F7_Contracts
+skinparam classAttributeIconSize 0
+interface SignInApi {
+  + signIn(email : String, password : String) : String
+}
+interface UserStore {
+  + findUser(email : String) : String
+}
+interface AuditEvents {
+  + <<signal>> SignInFailed(email : String)
+}
+class SignInService
+class UserDatabase
+class AuditLog
+
+SignInService ..|> SignInApi
+UserDatabase ..|> UserStore
+AuditLog ..|> AuditEvents
+SignInService ..> UserStore : <<use>>
+SignInService ..> AuditEvents : <<use>>
+@enduml
+
+@startuml F7_SignIn
+actor Shopper
+participant "signIn : SignInService" as signIn
+' TODO 1: add the lifelines users : UserDatabase and audit : AuditLog
+
+' TODO 2: the shopper calls signIn, which calls findUser. Each call has a reply.
+' TODO 3: add an alt fragment with two operands.
+'         If the password is right, the service replies to the shopper.
+'         Otherwise it sends SignInFailed to the audit log, then replies.
+'         Mind the arrow: SignInFailed is a signal.
+@enduml

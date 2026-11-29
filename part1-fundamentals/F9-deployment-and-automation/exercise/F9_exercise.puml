@@ -1,0 +1,21 @@
+' Exercise for module F9, part 1. Deploy the search feature of module F5.
+
+@startuml F9_Artifacts
+component QueryService
+component IndexBuilder
+' TODO 1: add the artifacts QueryServiceImage and IndexBuilderImage. Each one
+'         manifests one component.
+@enduml
+
+@startuml F9_NodeTypes
+class Cluster <<node>>
+class BatchHost <<node>>
+@enduml
+
+@startuml F9_Production
+node "cluster : Cluster" as cluster {
+  ' TODO 2: deploy QueryServiceImage here.
+}
+' TODO 3: add a node batch, of type BatchHost, with IndexBuilderImage on it.
+' TODO 4: add a communication path between the two nodes.
+@enduml

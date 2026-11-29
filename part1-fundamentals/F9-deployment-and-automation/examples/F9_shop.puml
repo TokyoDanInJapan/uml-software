@@ -1,0 +1,27 @@
+' Artifacts, nodes and deployment.
+
+@startuml F9_Artifacts
+artifact "storefront.tar" as StorefrontBundle
+artifact "order-service:3.1" as OrderServiceImage
+component Storefront
+component OrderService
+
+StorefrontBundle ..> Storefront : <<manifest>>
+OrderServiceImage ..> OrderService : <<manifest>>
+@enduml
+
+@startuml F9_NodeTypes
+class WebServer <<node>>
+class Cluster <<node>>
+@enduml
+
+@startuml F9_Production
+node "web : WebServer" as web {
+  artifact "storefront.tar" as StorefrontBundle
+}
+node "cluster : Cluster" as cluster {
+  artifact "order-service:3.1" as OrderServiceImage
+}
+
+web "1..*" -- "1" cluster : HTTPS
+@enduml

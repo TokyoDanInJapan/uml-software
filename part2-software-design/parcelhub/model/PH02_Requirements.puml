@@ -1,0 +1,118 @@
+' The requirements view of ParcelHub (module S3).
+' A stakeholder need says what people want, in their words. A system requirement
+' says what the black box shall do, with a limit where one applies.
+
+@startuml PH02_Needs
+mainframe req StakeholderNeeds
+skinparam wrapWidth 320
+hide class circle
+hide empty members
+
+class "SN-01 Quick collection" as SN_01 <<stakeholderNeed>> {
+  .. tags ..
+  id = "SN-01"
+  text = "Recipients want to collect a parcel in less than one minute, at any time of day."
+  stakeholder = Recipient
+}
+class "SN-02 Timely information" as SN_02 <<stakeholderNeed>> {
+  .. tags ..
+  id = "SN-02"
+  text = "Recipients want to know as soon as their parcel is in a locker."
+  stakeholder = Recipient
+}
+class "SN-03 Dependable service" as SN_03 <<stakeholderNeed>> {
+  .. tags ..
+  id = "SN-03"
+  text = "Carriers want to book compartments at any time, and lockers must work when the network is down."
+  stakeholder = CarrierSystem
+}
+class "SN-04 Parcel security" as SN_04 <<stakeholderNeed>> {
+  .. tags ..
+  id = "SN-04"
+  text = "Only the intended recipient can open the compartment that holds a parcel."
+  stakeholder = Recipient
+}
+@enduml
+
+@startuml PH02_SystemRequirements
+mainframe req SystemRequirements
+skinparam wrapWidth 320
+hide class circle
+hide empty members
+
+class "SR-01 Collect with code" as SR_01 <<systemRequirement>> {
+  .. tags ..
+  id = "SR-01"
+  text = "The system shall open the correct compartment when a recipient enters a valid pickup code."
+  subject = ParcelHubSystem
+}
+class "SR-02 Code validity period" as SR_02 <<systemRequirement>> {
+  .. tags ..
+  id = "SR-02"
+  text = "A pickup code shall expire no later than 72 hours after the parcel is deposited."
+  subject = ParcelHubSystem
+  constraint = "codeValidity <= 72"
+}
+class "SR-03 Notification delay" as SR_03 <<systemRequirement>> {
+  .. tags ..
+  id = "SR-03"
+  text = "The system shall notify the recipient within 60 seconds after the courier closes the door."
+  subject = ParcelHubSystem
+  constraint = "notificationDelay <= 60"
+}
+class "SR-04 Door open latency" as SR_04 <<systemRequirement>> {
+  .. tags ..
+  id = "SR-04"
+  text = "The system shall unlock the compartment within 2 seconds after a valid code is entered."
+  subject = ParcelHubSystem
+  constraint = "doorOpenLatency <= 2"
+}
+class "SR-05 Offline operation" as SR_05 <<systemRequirement>> {
+  .. tags ..
+  id = "SR-05"
+  text = "A locker shall accept valid pickup codes for at least 24 hours without a cloud connection."
+  subject = ParcelHubSystem
+  constraint = "offlineAutonomy >= 24"
+}
+class "SR-06 API availability" as SR_06 <<systemRequirement>> {
+  .. tags ..
+  id = "SR-06"
+  text = "The carrier and recipient APIs shall be available at least 99.5 percent of each month."
+  subject = ParcelHubSystem
+  constraint = "apiAvailability >= 0.995"
+}
+class "SR-07 No clear-text codes" as SR_07 <<systemRequirement>> {
+  .. tags ..
+  id = "SR-07"
+  text = "The system shall not store pickup codes in clear text."
+  subject = ParcelHubSystem
+  constraint = "not codesStoredInClear"
+}
+@enduml
+
+@startuml PH02_Derivation
+mainframe req Derivation
+hide class circle
+hide members
+left to right direction
+
+class "SN-01 Quick collection" as SN_01 <<stakeholderNeed>>
+class "SN-02 Timely information" as SN_02 <<stakeholderNeed>>
+class "SN-03 Dependable service" as SN_03 <<stakeholderNeed>>
+class "SN-04 Parcel security" as SN_04 <<stakeholderNeed>>
+class "SR-01 Collect with code" as SR_01 <<systemRequirement>>
+class "SR-02 Code validity period" as SR_02 <<systemRequirement>>
+class "SR-03 Notification delay" as SR_03 <<systemRequirement>>
+class "SR-04 Door open latency" as SR_04 <<systemRequirement>>
+class "SR-05 Offline operation" as SR_05 <<systemRequirement>>
+class "SR-06 API availability" as SR_06 <<systemRequirement>>
+class "SR-07 No clear-text codes" as SR_07 <<systemRequirement>>
+
+SR_01 ..> SN_01 : <<deriveReqt>>
+SR_04 ..> SN_01 : <<deriveReqt>>
+SR_03 ..> SN_02 : <<deriveReqt>>
+SR_05 ..> SN_03 : <<deriveReqt>>
+SR_06 ..> SN_03 : <<deriveReqt>>
+SR_02 ..> SN_04 : <<deriveReqt>>
+SR_07 ..> SN_04 : <<deriveReqt>>
+@enduml

@@ -1,0 +1,41 @@
+' Components, interfaces, ports and delegation.
+
+@startuml F5_Contracts
+skinparam classAttributeIconSize 0
+interface OrderApi {
+  + placeOrder(sku : String, quantity : Integer) : Boolean
+}
+interface StockApi {
+  + reserve(sku : String, quantity : Integer) : Boolean
+}
+interface OrderEvents {
+  + <<signal>> OrderPlaced(orderNumber : String)
+}
+@enduml
+
+@startuml F5_Shop
+interface OrderApi
+interface StockApi
+interface OrderEvents
+
+component Storefront
+component Mailer
+component StockService
+component Ordering {
+  port orderPort
+  component OrderService
+  component OrderStore
+  interface OrderRecords
+}
+
+Storefront --( OrderApi
+orderPort -- OrderApi
+orderPort --> OrderService : <<delegate>>
+OrderService -- OrderApi
+OrderStore -- OrderRecords
+OrderService --( OrderRecords
+StockService -- StockApi
+Ordering --( StockApi
+Mailer -- OrderEvents
+Ordering --( OrderEvents
+@enduml

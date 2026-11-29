@@ -1,0 +1,37 @@
+' Packages, stereotypes, tags and constraints.
+
+@startuml F4_Packages
+package Web {
+  class OrderController <<controller>>
+}
+package Domain {
+  class Order <<aggregateRoot>> {
+    total : Integer
+    paid : Integer = 0
+    .. aggregateRoot ..
+    owningTeam = "Orders"
+  }
+}
+package Infrastructure {
+  class OrderRepository
+}
+
+Web ..> Domain : <<import>>
+Infrastructure ..> Domain : <<import>>
+
+note right of Order
+  {context Order inv paidInFull:
+  paid <= total}
+end note
+@enduml
+
+@startuml F4_Profile
+class Class <<metaclass>>
+class controller <<stereotype>>
+class aggregateRoot <<stereotype>> {
+  owningTeam : String
+}
+
+controller --> Class : <<extension>>
+aggregateRoot --> Class : <<extension>>
+@enduml

@@ -1,0 +1,105 @@
+' The context view of ParcelHub (module S2).
+' The system is a black box. This view shows who and what interacts with it, why
+' (the use cases) and which measurable properties the requirements constrain.
+
+@startuml PH01_UseCases
+mainframe uc ParcelHub
+left to right direction
+
+actor Recipient
+actor Courier
+actor "Operator" as NetworkOperator
+actor "Carrier system" as CarrierSystem
+actor "Messaging gateway" as MessagingGateway
+
+rectangle "ParcelHub" as ParcelHub {
+  usecase "Book a compartment" as BookCompartment
+  usecase "Deliver a parcel" as DeliverParcel
+  usecase "Authenticate the recipient" as AuthenticateRecipient
+  usecase "Collect a parcel" as CollectParcel
+  usecase "Return an expired parcel" as ReturnExpiredParcel
+  usecase "Monitor the locker network" as MonitorLockerNetwork
+}
+
+CarrierSystem -- BookCompartment
+Courier -- DeliverParcel
+DeliverParcel -- MessagingGateway
+Recipient -- CollectParcel
+CollectParcel ..> AuthenticateRecipient : <<include>>
+Courier -- ReturnExpiredParcel
+NetworkOperator -- MonitorLockerNetwork
+@enduml
+
+@startuml PH01_BlackBox
+mainframe class ParcelHubSystem
+hide class circle
+hide empty members
+
+' The measurable properties have no values here. The design gives them values.
+class ParcelHubSystem <<component>> <<systemOfInterest>> {
+  doorOpenLatency : Seconds
+  notificationDelay : Seconds
+  codeValidity : Hours
+  offlineAutonomy : Hours
+  apiAvailability : Ratio
+  codesStoredInClear : Boolean
+}
+@enduml
+
+@startuml PH01_SystemContext
+mainframe cmp ParcelHubContext
+
+actor Recipient
+actor Courier
+actor "Operator" as NetworkOperator
+actor "Carrier system" as CarrierSystem
+actor "Messaging gateway" as MessagingGateway
+
+component ParcelHubSystem <<systemOfInterest>>
+interface CarrierApi
+interface RecipientApi
+interface TouchInput
+interface Messaging
+interface OperatorConsole
+
+' Provided by ParcelHub, required by the actors
+ParcelHubSystem -- CarrierApi
+ParcelHubSystem -- RecipientApi
+ParcelHubSystem -- TouchInput
+ParcelHubSystem -- OperatorConsole
+CarrierSystem --( CarrierApi
+Recipient --( RecipientApi
+Recipient --( TouchInput
+Courier --( TouchInput
+NetworkOperator --( OperatorConsole
+
+' Provided by the messaging gateway, required by ParcelHub
+MessagingGateway -- Messaging
+ParcelHubSystem --( Messaging
+@enduml
+
+@startuml PH01_DeliverParcelSteps
+mainframe sd DeliverParcel
+actor Courier
+participant ": ParcelHubSystem" as hub
+actor MessagingGateway
+
+Courier ->> hub : CourierCodeEntered
+hub --> Courier : compartment open
+note over Courier : puts the parcel in and closes the door
+hub -> MessagingGateway : send(notification)
+@enduml
+
+@startuml PH01_CollectParcelSteps
+mainframe sd CollectParcel
+actor Recipient
+participant ": ParcelHubSystem" as hub
+
+Recipient ->> hub : CodeEntered
+alt the code is valid
+  hub --> Recipient : compartment open
+  note over Recipient : takes the parcel and closes the door
+else the code is not valid
+  hub --> Recipient : try again
+end
+@enduml

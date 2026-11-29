@@ -1,0 +1,15 @@
+' Exercise for module S3. Add a requirement for the response time of bookings.
+
+@startuml S3_Requirements
+mainframe req BookingResponse
+hide class circle
+hide empty members
+
+' TODO 1: add the stakeholder need SN_05, "Fast booking", of the CarrierSystem.
+' TODO 2: give the black box the attribute bookingResponseTime : Seconds
+class ParcelHubSystem <<component>> <<systemOfInterest>> {
+}
+' TODO 3: add the system requirement SR_08, "Booking response time": the Carrier
+'         API shall respond within 0.5 seconds.
+' TODO 4: derive SR_08 from SN_05.
+@enduml

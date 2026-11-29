@@ -1,0 +1,84 @@
+name: Course check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  PLANTUML_VERSION: 1.2026.10
+  PLANTUML_SHA256: 30a66b81a16127fd3ec560992f31964fe9ae3f1233c614ef4558a4558a21489e
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # --changed compares the branch with main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # In the course repository: every file parses, every solution passes its
+      # checks and every exercise fails them.
+      - name: Check the course
+        if: github.repository == 'TokyoDanInJapan/uml-software'
+        run: python tools/check.py --course
+
+      - name: Test the course tools
+        if: github.repository == 'TokyoDanInJapan/uml-software'
+        run: python tools/selftest.py
+
+      # In a learner's fork: check the exercises that this branch changes.
+      - name: Check your exercises
+        if: github.repository != 'TokyoDanInJapan/uml-software'
+        run: python tools/check.py --changed origin/main
+
+      # In both: check every claim of the ParcelHub design against its
+      # requirement (module S8), and keep the report, even when a claim fails.
+      - name: Verify the ParcelHub design
+        run: >-
+          python part2-software-design/parcelhub/scripts/verify_design.py
+          --report verification-report.md
+          part2-software-design/parcelhub/model/*.puml
+
+      - name: Keep the verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-report
+          path: verification-report.md
+
+  # PlantUML reads every diagram too, and draws the case study.
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install Graphviz and PlantUML
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes graphviz
+          curl -fsSLo plantuml.jar "https://github.com/plantuml/plantuml/releases/download/v${PLANTUML_VERSION}/plantuml-mit-${PLANTUML_VERSION}.jar"
+          echo "${PLANTUML_SHA256}  plantuml.jar" | sha256sum --check
+
+      - name: Check that PlantUML reads every diagram
+        run: find . -name '*.puml' -print0 | xargs -0 java -jar plantuml.jar -checkonly -failfast2
+
+      - name: Draw the ParcelHub diagrams
+        run: java -jar plantuml.jar -tsvg -o "$PWD/diagrams" part2-software-design/parcelhub/model/*.puml
+
+      - name: Keep the diagrams
+        uses: actions/upload-artifact@v4
+        with:
+          name: parcelhub-diagrams
+          path: diagrams

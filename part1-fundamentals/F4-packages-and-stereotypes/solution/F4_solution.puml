@@ -1,0 +1,30 @@
+' Solution for module F4.
+
+@startuml F4_Profile
+class Class <<metaclass>>
+class entity <<stereotype>>
+class externalService <<stereotype>> {
+  vendor : String
+}
+
+entity --> Class : <<extension>>
+externalService --> Class : <<extension>>
+@enduml
+
+@startuml F4_Layers
+package Web {
+  class CheckoutPage
+}
+package Domain {
+  class Order <<entity>>
+}
+package Payments {
+  class CardProcessor <<externalService>> {
+    .. externalService ..
+    vendor = "PayCo"
+  }
+}
+
+Web ..> Domain : <<import>>
+Payments ..> Domain : <<import>>
+@enduml

@@ -1,0 +1,39 @@
+' State machines: a session, and an instance with two regions.
+
+@startuml F8_LoginSession
+state LoggedOut
+state Active
+state Locked
+Active : entry / start the idle timer
+Active : do / refresh the token
+Active : exit / stop the idle timer
+
+[*] --> LoggedOut
+LoggedOut --> Active : LoginSucceeded
+LoggedOut --> LoggedOut : LoginFailed [failures < 5] / failures = failures + 1
+LoggedOut --> Locked : LoginFailed [failures >= 5]
+Active --> LoggedOut : Logout
+Active --> LoggedOut : after(15 min)
+Locked --> LoggedOut : after(1 h)
+@enduml
+
+@startuml F8_ServiceInstance
+state Starting
+state Running {
+  state Healthy
+  state Degraded
+  [*] --> Healthy
+  Healthy --> Degraded : when(errorRate > 0.05)
+  Degraded --> Healthy : when(errorRate < 0.01)
+  --
+  state Normal
+  state ScaledOut
+  [*] --> Normal
+  Normal --> ScaledOut : LoadRose
+  ScaledOut --> Normal : LoadFell
+}
+
+[*] --> Starting
+Starting --> Running : Ready
+Running --> [*] : Terminate
+@enduml

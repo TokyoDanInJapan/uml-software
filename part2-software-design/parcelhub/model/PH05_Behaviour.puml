@@ -1,0 +1,167 @@
+' The behaviour view of ParcelHub (module S6).
+' Activities describe what the locker does step by step. State machines describe
+' how an object reacts over time. Sequence diagrams show components that work
+' together. The heading of each frame names the classifier that owns the behaviour.
+
+@startuml PH05_CollectParcelFlow
+mainframe act LockerFirmware::CollectParcelFlow
+' Refines the use case CollectParcel. Every step runs on the locker, so
+' collection also works offline (SR-05). The code cache decides whether a code is
+' valid: it knows the hash, and the code has not expired.
+|TouchScreenUi|
+start
+:Read the code;
+|AccessControl|
+:Hash the code;
+|CodeCache|
+:Look up the hash;
+|AccessControl|
+if (Is the code valid?) then (no)
+  |TouchScreenUi|
+  :Show "Code not recognised. Please try again.";
+else (yes)
+  |CompartmentManager|
+  :Request the unlock;
+  |DoorDriver|
+  :Unlock the door;
+  :Wait for the door to close;
+  |CloudConnector|
+  :Queue the collection event;
+endif
+stop
+@enduml
+
+@startuml PH05_DepositParcelFlow
+mainframe act LockerFirmware::DepositParcelFlow
+' Refines the use case DeliverParcel.
+|AccessControl|
+start
+:Authenticate the courier;
+|CompartmentManager|
+:Request the unlock of the reserved compartment;
+|DoorDriver|
+:Unlock the door;
+:Wait for the door to close;
+fork
+  |CloudConnector|
+  :Queue the deposit event;
+fork again
+  |TouchScreenUi|
+  :Show "Parcel stored. Thank you.";
+end fork
+stop
+@enduml
+
+@startuml PH05_CompartmentLifecycle
+mainframe stm CompartmentController::CompartmentLifecycle
+
+state Available
+state Reserved
+state Depositing
+state Occupied
+state Collecting
+state AwaitingReturn
+state OutOfService
+OutOfService : entry / send EventReported
+
+[*] --> Available
+Available --> Reserved : BookingConfirmed
+Available --> OutOfService : FaultDetected
+Reserved --> Depositing : CourierAuthenticated / send UnlockCommand
+Reserved --> Available : after(24 h)
+Depositing --> Occupied : DoorClosed / send EventReported
+Occupied --> Collecting : CodeAccepted / send UnlockCommand
+Occupied --> AwaitingReturn : CodeExpired
+Collecting --> Available : DoorClosed / send EventReported
+AwaitingReturn --> Available : ReturnCompleted
+OutOfService --> Available : MaintenanceCompleted
+@enduml
+
+@startuml PH05_LockerOperatingMode
+mainframe stm LockerFirmware::LockerOperatingMode
+
+state Booting
+state Running {
+  state Online
+  state Offline
+  Offline : do / check codes against the cache and buffer events
+  Offline : exit / send SyncRequest
+  [*] --> Online
+  Online --> Offline : ConnectionLost
+  Offline --> Online : ConnectionRestored
+  --
+  state Normal
+  state Maintenance
+  [*] --> Normal
+  Normal --> Maintenance : MaintenanceRequested
+  Maintenance --> Normal : MaintenanceCompleted
+}
+
+[*] --> Booting
+Booting --> Running : SelfTestPassed
+@enduml
+
+@startuml PH05_ParcelLifecycle
+mainframe stm BookingService::ParcelLifecycle
+
+state Announced
+state InLocker
+state Expired
+state Collected
+state Returned
+
+[*] --> Announced
+Announced --> InLocker : ParcelDeposited / send CodeRequested
+InLocker --> Collected : ParcelCollected
+InLocker --> Expired : after(codeValidity)
+Expired --> Returned : ParcelReturned
+Collected --> [*]
+Returned --> [*]
+@enduml
+
+@startuml PH05_CollectParcel
+mainframe sd CollectParcelAtLocker
+actor Recipient
+participant "ui : TouchScreenUi" as ui
+participant "accessControl : AccessControl" as accessControl
+participant "codeCache : CodeCache" as codeCache
+participant "compartmentManager : CompartmentManager" as compartmentManager
+participant "doorDriver : DoorDriver" as doorDriver
+participant "cloudConnector : CloudConnector" as cloudConnector
+
+Recipient ->> ui : CodeEntered(code)
+ui -> accessControl : checkCode(code)
+accessControl -> codeCache : lookUpHash(codeHash)
+codeCache --> accessControl : result
+accessControl --> ui : result
+alt the code is valid
+  accessControl ->> compartmentManager : OpenRequest(compartmentNumber)
+  compartmentManager ->> doorDriver : UnlockCommand(compartmentNumber)
+  doorDriver ->> compartmentManager : DoorClosed(compartmentNumber)
+  compartmentManager ->> cloudConnector : EventReported(bookingId, compartmentNumber)
+else the code is not valid
+  ui --> Recipient : try again
+end
+@enduml
+
+@startuml PH05_DepositNotification
+mainframe sd NotifyAfterDeposit
+' The path that SR-03 limits to 60 seconds.
+participant "locker : LockerFirmware" as locker
+participant "fleet : LockerFleetService" as fleet
+participant "bookings : BookingService" as bookings
+participant "accessCodes : AccessCodeService" as accessCodes
+participant "notifications : NotificationService" as notifications
+actor MessagingGateway
+
+locker ->> fleet : DepositEvent(bookingId, compartmentNumber)
+fleet ->> bookings : ParcelDeposited(bookingId)
+bookings ->> accessCodes : CodeRequested(bookingId, recipientPhone)
+par the recipient
+  accessCodes ->> notifications : PickupCodeReady(bookingId, recipientPhone, pickupCode)
+  notifications -> MessagingGateway : send(notification)
+else the locker
+  accessCodes ->> fleet : CodeGenerated(bookingId, codeHash)
+  fleet ->> locker : CodeIssued(bookingId, codeHash, compartmentNumber)
+end
+@enduml

@@ -1,0 +1,26 @@
+' Exercise for module F5. Wire a search feature.
+
+@startuml F5_Contracts
+skinparam classAttributeIconSize 0
+interface SearchApi {
+  + search(text : String) : String[*]
+}
+' TODO 1: add the interface ProductEvents, with the reception ProductChanged(sku : String)
+@enduml
+
+@startuml F5_Search
+interface SearchApi
+component Storefront
+component Catalogue
+component Search {
+  component QueryService
+  component IndexBuilder
+  ' TODO 2: add a port queryPort to Search
+  ' TODO 3: add the interface SearchIndex
+}
+
+' TODO 4: Search provides SearchApi on queryPort, which delegates to QueryService.
+'         QueryService provides SearchApi too. Storefront requires SearchApi.
+' TODO 5: IndexBuilder provides SearchIndex, and QueryService requires it.
+' TODO 6: IndexBuilder provides ProductEvents, and Catalogue requires it.
+@enduml

@@ -1,0 +1,12 @@
+' Exercise for module F0. Complete the two TODOs.
+
+@startuml F0_Exercise
+class Translator {
+  ' TODO 1: add the attribute replicas, of type Integer, with the default value 2
+}
+class Team {
+  name : String
+}
+
+' TODO 2: connect Translator to Team. Each translator has one owner.
+@enduml

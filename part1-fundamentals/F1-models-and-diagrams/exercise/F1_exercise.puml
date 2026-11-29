@@ -1,0 +1,42 @@
+' Exercise for module F1. The three diagrams describe one model, but they
+' contradict each other in five places. Make them agree. The comments say what
+' the team decided.
+
+' The team decided:
+' - A basket has the attribute itemCount, which is an Integer.
+' - StockApi is an interface with the operation reserve(sku : String, quantity : Integer) : Boolean
+' - The class StockService realises StockApi. It is spelt StockService everywhere.
+' - A basket uses StockApi.
+
+@startuml F1_Basket
+skinparam classAttributeIconSize 0
+class Basket {
+  itemCount : Integer
+}
+interface StockApi {
+  + reserve(sku : String, quantity : Integer) : Boolean
+}
+
+Basket ..> StockApi : <<use>>
+@enduml
+
+@startuml F1_Stock
+skinparam classAttributeIconSize 0
+class Basket {
+  itemCount : String
+}
+class StockApi {
+  + reserve(sku : String) : Boolean
+}
+class StokService
+
+StokService ..|> StockApi
+@enduml
+
+@startuml F1_Reserve
+participant "basket : Basket" as basket
+participant "stock : StockService" as stock
+
+basket -> stock : book(sku, quantity)
+stock --> basket : true
+@enduml

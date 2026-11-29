@@ -1,0 +1,8 @@
+@startuml BadWrongTarget
+artifact ReportImage
+artifact OrderServiceImage
+component OrderService
+interface ReportApi
+ReportImage ..> ReportApi : <<manifest>>
+OrderServiceImage ..> OrderService : <<manifest>>
+@enduml

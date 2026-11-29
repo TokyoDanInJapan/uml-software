@@ -1,0 +1,86 @@
+' Reference solution for the capstone, part 1: steps 1 and 2.
+
+@startuml S9_UseCases
+mainframe uc ParcelHub
+left to right direction
+actor "Grocery chain" as GroceryChain
+actor Courier
+
+rectangle "ParcelHub" as ParcelHub {
+  usecase "Deliver chilled food" as DeliverChilledFood
+  usecase "Deliver a parcel" as DeliverParcel
+}
+
+GroceryChain -- DeliverChilledFood
+Courier -- DeliverChilledFood
+DeliverChilledFood ..> DeliverParcel : <<include>>
+@enduml
+
+@startuml S9_Context
+mainframe cmp ParcelHubContext
+actor "Grocery chain" as GroceryChain
+component ParcelHubSystem <<systemOfInterest>>
+interface ColdChainAlerts
+
+' The grocery chain receives the alerts, so it provides the interface.
+GroceryChain -- ColdChainAlerts
+ParcelHubSystem --( ColdChainAlerts
+@enduml
+
+@startuml S9_DataTypes
+mainframe pkg ColdChainTypes
+hide class circle
+hide empty members
+class Celsius <<dataType>>
+class Minutes <<dataType>>
+@enduml
+
+@startuml S9_BlackBox
+mainframe class ParcelHubSystem
+hide class circle
+hide empty members
+class ParcelHubSystem <<component>> <<systemOfInterest>> {
+  coldestTemperature : Celsius
+  warmestTemperature : Celsius
+  unsafeAfter : Minutes
+}
+@enduml
+
+@startuml S9_Requirements
+mainframe req ColdChain
+skinparam wrapWidth 320
+hide class circle
+hide empty members
+
+class "SN-06 Safe chilled food" as SN_06 <<stakeholderNeed>> {
+  .. tags ..
+  id = "SN-06"
+  text = "A grocery chain wants its food to stay safe until the recipient collects it, and wants to know when it is not."
+  stakeholder = GroceryChain
+}
+class "SR-09 Lowest temperature" as SR_09 <<systemRequirement>> {
+  .. tags ..
+  id = "SR-09"
+  text = "The system shall keep a refrigerated compartment at 2 degrees Celsius or above."
+  subject = ParcelHubSystem
+  constraint = "coldestTemperature >= 2"
+}
+class "SR-10 Highest temperature" as SR_10 <<systemRequirement>> {
+  .. tags ..
+  id = "SR-10"
+  text = "The system shall keep a refrigerated compartment at 8 degrees Celsius or below."
+  subject = ParcelHubSystem
+  constraint = "warmestTemperature <= 8"
+}
+class "SR-11 Unsafe parcel" as SR_11 <<systemRequirement>> {
+  .. tags ..
+  id = "SR-11"
+  text = "The system shall mark a parcel as unsafe after no more than 15 minutes outside the temperature range, and shall then refuse collection."
+  subject = ParcelHubSystem
+  constraint = "unsafeAfter <= 15"
+}
+
+SR_09 ..> SN_06 : <<deriveReqt>>
+SR_10 ..> SN_06 : <<deriveReqt>>
+SR_11 ..> SN_06 : <<deriveReqt>>
+@enduml

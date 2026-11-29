@@ -1,0 +1,42 @@
+' Classes, data types, enumerations and objects.
+
+@startuml F2_Catalogue
+skinparam classAttributeIconSize 0
+class Product {
+  + sku : String
+  + name : String
+  - stockLevel : Integer = 0
+  + price : Money
+  + keywords : String [0..*]
+  /available : Boolean = stockLevel > 0
+  --
+  + reserve(quantity : Integer) : Boolean
+  {static} + findBySku(sku : String) : Product
+}
+class Money <<dataType>> {
+  pence : Integer
+  currency : Currency
+}
+enum Currency {
+  GBP
+  EUR
+  JPY
+}
+abstract class Discount {
+  {abstract} + apply(price : Money) : Money
+}
+@enduml
+
+@startuml F2_Snapshot
+object "mug : Product" as mug {
+  sku = "MUG-01"
+  name = "Mug"
+  stockLevel = 12
+}
+object "price : Money" as price {
+  pence = 850
+  currency = GBP
+}
+
+mug --> price
+@enduml

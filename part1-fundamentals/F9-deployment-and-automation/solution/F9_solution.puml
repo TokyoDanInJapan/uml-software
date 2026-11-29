@@ -1,0 +1,27 @@
+' Solution for module F9, part 1.
+
+@startuml F9_Artifacts
+component QueryService
+component IndexBuilder
+artifact "query-service" as QueryServiceImage
+artifact "index-builder" as IndexBuilderImage
+
+QueryServiceImage ..> QueryService : <<manifest>>
+IndexBuilderImage ..> IndexBuilder : <<manifest>>
+@enduml
+
+@startuml F9_NodeTypes
+class Cluster <<node>>
+class BatchHost <<node>>
+@enduml
+
+@startuml F9_Production
+node "cluster : Cluster" as cluster {
+  artifact "query-service" as QueryServiceImage
+}
+node "batch : BatchHost" as batch {
+  artifact "index-builder" as IndexBuilderImage
+}
+
+batch -- cluster : HTTPS
+@enduml

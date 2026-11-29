@@ -1,0 +1,30 @@
+' Exercise for module S6. Handle jammed doors, and remind forgetful recipients.
+
+@startuml S6_Signals
+mainframe class NewSignals
+hide class circle
+hide empty members
+
+' TODO 1: add the signals DoorJammed and ReminderDue.
+class Placeholder
+@enduml
+
+@startuml S6_RobustCompartment
+mainframe stm CompartmentController::RobustCompartmentLifecycle
+
+' TODO 2: copy the states and the transitions of PH05_CompartmentLifecycle. Add
+'         transitions from Depositing and Collecting to OutOfService on DoorJammed.
+state Available
+[*] --> Available
+@enduml
+
+@startuml S6_ParcelWithReminder
+mainframe stm BookingService::ParcelLifecycleWithReminder
+
+' TODO 3: copy PH05_ParcelLifecycle. After 48 hours in InLocker, send ReminderDue
+'         and go to the new state Reminded. From Reminded, ParcelCollected leads
+'         to Collected, and the code expires after 24 more hours, which makes
+'         72 in total. InLocker no longer leads to Expired.
+state Announced
+[*] --> Announced
+@enduml

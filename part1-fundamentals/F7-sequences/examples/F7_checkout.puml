@@ -1,0 +1,44 @@
+' Components that work together over time.
+
+@startuml F7_Components
+skinparam classAttributeIconSize 0
+interface OrderApi {
+  + placeOrder(basketId : String) : String
+}
+interface PaymentApi {
+  + charge(orderNumber : String, pence : Integer) : Boolean
+}
+interface OrderEvents {
+  + <<signal>> OrderPlaced(orderNumber : String)
+}
+class OrderService
+class PaymentService
+class Mailer
+
+OrderService ..|> OrderApi
+PaymentService ..|> PaymentApi
+Mailer ..|> OrderEvents
+OrderService ..> PaymentApi : <<use>>
+OrderService ..> OrderEvents : <<use>>
+@enduml
+
+@startuml F7_Checkout
+actor Shopper
+participant "orders : OrderService" as orders
+participant "payments : PaymentService" as payments
+participant "mailer : Mailer" as mailer
+
+Shopper -> orders : placeOrder(basketId)
+activate orders
+orders -> payments : charge(orderNumber, pence)
+activate payments
+payments --> orders : accepted
+deactivate payments
+alt the card is accepted
+  orders ->> mailer : OrderPlaced(orderNumber)
+  orders --> Shopper : order number
+else the card is refused
+  orders --> Shopper : refused
+end
+deactivate orders
+@enduml

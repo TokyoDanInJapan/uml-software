@@ -1,0 +1,43 @@
+' Use cases, and an activity that refines one of them.
+
+@startuml F6_UseCases
+left to right direction
+actor Shopper
+actor "Card processor" as CardProcessor
+rectangle "Web shop" as WebShop {
+  usecase "Place an order" as PlaceOrder
+  usecase "Sign in" as SignIn
+  usecase "Redeem a voucher" as RedeemVoucher
+  usecase "Return an item" as ReturnItem
+}
+
+Shopper -- PlaceOrder
+Shopper -- ReturnItem
+PlaceOrder -- CardProcessor
+PlaceOrder ..> SignIn : <<include>>
+ReturnItem ..> SignIn : <<include>>
+RedeemVoucher ..> PlaceOrder : <<extend>>
+@enduml
+
+@startuml F6_PlaceOrder
+|Storefront|
+start
+:Collect the basket;
+|OrderService|
+:Validate the order;
+if (Is everything in stock?) then (no)
+  |Storefront|
+  :Show what is out of stock;
+else (yes)
+  fork
+    |StockService|
+    :Reserve the stock;
+  fork again
+    |PaymentService|
+    :Charge the card;
+  end fork
+  |OrderService|
+  :Confirm the order;
+endif
+stop
+@enduml

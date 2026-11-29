@@ -1,0 +1,34 @@
+' Solution for module S5.
+
+@startuml S5_CarrierApiV2
+mainframe class CarrierApiV2
+skinparam classAttributeIconSize 0
+hide class circle
+hide empty members
+
+interface CarrierApi <<https>>
+interface CarrierApiV2 <<https>> {
+  + cancelBooking(request : CancellationRequest) : CancellationResponse
+  .. https ..
+  version = "REST over HTTP/2"
+}
+class CancellationRequest <<dataType>> {
+  bookingId : String
+}
+class CancellationResponse <<dataType>> {
+  bookingId : String
+  cancelled : Boolean
+}
+
+CarrierApiV2 --|> CarrierApi
+@enduml
+
+@startuml S5_Wiring
+mainframe cmp CarrierApiV2
+component ApiGateway <<gateway>>
+actor "Carrier system" as CarrierSystem
+interface CarrierApiV2
+
+ApiGateway -- CarrierApiV2
+CarrierSystem --( CarrierApiV2
+@enduml

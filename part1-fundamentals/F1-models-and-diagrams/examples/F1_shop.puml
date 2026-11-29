@@ -1,0 +1,39 @@
+' One small model, shown in three diagrams. The class Order is the same element
+' in the first two, and the type of a lifeline in the third.
+
+@startuml F1_Structure
+skinparam classAttributeIconSize 0
+class Order {
+  number : String
+  + place()
+}
+class Customer {
+  name : String
+}
+interface PaymentApi {
+  + charge(orderNumber : String, pence : Integer) : Boolean
+}
+
+Customer "1" -- "orders 0..*" Order
+Order ..> PaymentApi : <<use>>
+@enduml
+
+@startuml F1_Payment
+class Order {
+  totalPence : Integer
+}
+class PaymentService {
+}
+interface PaymentApi
+
+PaymentService ..|> PaymentApi
+Order ..> PaymentApi : <<use>>
+@enduml
+
+@startuml F1_PlaceOrder
+participant "order : Order" as order
+participant "payments : PaymentService" as payments
+
+order -> payments : charge(orderNumber, pence)
+payments --> order : true
+@enduml

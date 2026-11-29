@@ -1,0 +1,316 @@
+' The logical architecture of ParcelHub (module S4).
+' The class diagrams define the components and their values. The component
+' diagrams wire them together. Both show the same elements.
+
+@startuml PH03_LockerComponents
+mainframe class LockerSoftware
+hide class circle
+hide empty members
+
+class LockerFirmware <<component>> <<firmware>> {
+  /unlockLatency : Seconds = ui.processingTime + accessControl.processingTime + compartmentManager.processingTime + doorDriver.actuationTime
+  {field} /memoryFootprint : MiB = parts.memoryFootprint->sum()
+  .. firmware ..
+  technology = "Embedded Linux"
+  owningTeam = "Edge"
+}
+class TouchScreenUi <<component>> <<firmware>> {
+  processingTime : Seconds = 0.15
+  memoryFootprint : MiB = 120
+  .. firmware ..
+  technology = "Qt/QML"
+  owningTeam = "Edge"
+}
+class AccessControl <<component>> <<firmware>> {
+  processingTime : Seconds = 0.05
+  memoryFootprint : MiB = 16
+  .. firmware ..
+  technology = "Rust"
+  owningTeam = "Edge"
+}
+class CodeCache <<component>> <<dataStore>> {
+  retention : Hours = 72
+  storesHashesOnly : Boolean = true
+  memoryFootprint : MiB = 32
+  .. dataStore ..
+  technology = "SQLite"
+  owningTeam = "Edge"
+}
+class CompartmentManager <<component>> <<firmware>> {
+  processingTime : Seconds = 0.02
+  memoryFootprint : MiB = 24
+  .. firmware ..
+  technology = "Rust"
+  owningTeam = "Edge"
+}
+class CompartmentController {
+  compartmentNumber : Integer
+}
+class DoorDriver <<component>> <<firmware>> {
+  actuationTime : Seconds = 0.8
+  memoryFootprint : MiB = 8
+  .. firmware ..
+  technology = "C"
+  owningTeam = "Edge"
+}
+class CloudConnector <<component>> <<firmware>> {
+  memoryFootprint : MiB = 40
+  .. firmware ..
+  technology = "Rust"
+  owningTeam = "Edge"
+}
+
+LockerFirmware *-- "ui 1" TouchScreenUi
+LockerFirmware *-- "accessControl 1" AccessControl
+LockerFirmware *-- "codeCache 1" CodeCache
+LockerFirmware *-- "compartmentManager 1" CompartmentManager
+LockerFirmware *-- "doorDriver 1" DoorDriver
+LockerFirmware *-- "cloudConnector 1" CloudConnector
+CompartmentManager *-- "compartments 1..*" CompartmentController
+@enduml
+
+@startuml PH03_CloudComponents
+mainframe class CloudServices
+hide class circle
+hide empty members
+
+class CloudBackend <<component>> {
+  /availability : Ratio = gateway.availability * bookings.availability * database.availability
+  /notificationDelay : Seconds = fleet.processingTime + bookings.processingTime + accessCodes.processingTime + notifications.processingTime + notifications.dispatchDelay
+}
+class ApiGateway <<component>> <<gateway>> {
+  availability : Ratio = 0.9995
+  processingTime : Seconds = 0.01
+  .. gateway ..
+  technology = "Envoy"
+  owningTeam = "Platform"
+}
+class BookingService <<component>> <<service>> {
+  availability : Ratio = 0.999
+  codeValidity : Hours = 72
+  processingTime : Seconds = 0.2
+  .. service ..
+  technology = "Kotlin"
+  owningTeam = "Parcels"
+}
+class AccessCodeService <<component>> <<service>> {
+  storesHashesOnly : Boolean = true
+  processingTime : Seconds = 0.1
+  .. service ..
+  technology = "Go"
+  owningTeam = "Security"
+}
+class NotificationService <<component>> <<service>> {
+  dispatchDelay : Seconds = 20
+  processingTime : Seconds = 0.2
+  .. service ..
+  technology = "Kotlin"
+  owningTeam = "Parcels"
+}
+class LockerFleetService <<component>> <<service>> {
+  processingTime : Seconds = 0.1
+  .. service ..
+  technology = "Go"
+  owningTeam = "Edge"
+}
+class ParcelDatabase <<component>> <<dataStore>> {
+  availability : Ratio = 0.9999
+  .. dataStore ..
+  technology = "PostgreSQL"
+  owningTeam = "Platform"
+}
+
+CloudBackend *-- "gateway 1" ApiGateway
+CloudBackend *-- "bookings 1" BookingService
+CloudBackend *-- "accessCodes 1" AccessCodeService
+CloudBackend *-- "notifications 1" NotificationService
+CloudBackend *-- "fleet 1" LockerFleetService
+CloudBackend *-- "database 1" ParcelDatabase
+@enduml
+
+@startuml PH03_Platform
+mainframe class ParcelHubPlatform
+hide class circle
+hide empty members
+
+class ParcelHubSystem <<component>> <<systemOfInterest>>
+
+' The design realises the black box and computes its properties.
+class ParcelHubPlatform <<component>> {
+  /doorOpenLatency : Seconds = locker.unlockLatency
+  /notificationDelay : Seconds = cloud.notificationDelay
+  /codeValidity : Hours = cloud.bookings.codeValidity
+  /offlineAutonomy : Hours = locker.codeCache.retention
+  /apiAvailability : Ratio = cloud.availability
+  {field} /codesStoredInClear : Boolean = not ( cloud.accessCodes.storesHashesOnly and locker.codeCache.storesHashesOnly )
+}
+class LockerFirmware <<component>> <<firmware>>
+class CloudBackend <<component>>
+class OperatorPortal <<component>> <<webApp>> {
+  .. webApp ..
+  technology = "TypeScript and React"
+  owningTeam = "Operations"
+}
+
+ParcelHubPlatform --|> ParcelHubSystem
+ParcelHubPlatform *-- "locker 1" LockerFirmware
+ParcelHubPlatform *-- "cloud 1" CloudBackend
+ParcelHubPlatform *-- "operatorPortal 1" OperatorPortal
+@enduml
+
+@startuml PH03_LockerWiring
+mainframe cmp LockerFirmware
+
+interface TouchInput
+interface LockerDownlink
+interface LockerUplink
+
+component LockerFirmware <<firmware>> {
+  port touchPort
+  port cloudPort
+  component TouchScreenUi <<firmware>>
+  component AccessControl <<firmware>>
+  component CodeCache <<dataStore>>
+  component CompartmentManager <<firmware>>
+  component DoorDriver <<firmware>>
+  component CloudConnector <<firmware>>
+  interface CodeCheck
+  interface DoorRequests
+  interface DoorControl
+  interface DoorEvents
+  interface CodeStore
+  interface EventQueue
+}
+
+' The boundary: interfaces on ports, delegated to the parts
+touchPort -- TouchInput
+cloudPort -- LockerDownlink
+cloudPort --( LockerUplink
+touchPort --> TouchScreenUi : <<delegate>>
+cloudPort --> CloudConnector : <<delegate>>
+TouchScreenUi -- TouchInput
+CloudConnector -- LockerDownlink
+CloudConnector --( LockerUplink
+
+' Inside
+AccessControl -- CodeCheck
+TouchScreenUi --( CodeCheck
+CompartmentManager -- DoorRequests
+AccessControl --( DoorRequests
+CloudConnector --( DoorRequests
+DoorDriver -- DoorControl
+CompartmentManager --( DoorControl
+CompartmentManager -- DoorEvents
+DoorDriver --( DoorEvents
+CodeCache -- CodeStore
+AccessControl --( CodeStore
+CloudConnector --( CodeStore
+CloudConnector -- EventQueue
+CompartmentManager --( EventQueue
+@enduml
+
+@startuml PH03_CloudWiring
+mainframe cmp CloudBackend
+
+interface CarrierApi
+interface RecipientApi
+interface FleetMonitoring
+interface LockerUplink
+interface LockerDownlink
+interface Messaging
+
+component CloudBackend {
+  port apiPort
+  port portalPort
+  port lockerPort
+  port messagingPort
+  component ApiGateway <<gateway>>
+  component BookingService <<service>>
+  component AccessCodeService <<service>>
+  component NotificationService <<service>>
+  component LockerFleetService <<service>>
+  component ParcelDatabase <<dataStore>>
+  interface Bookings
+  interface ParcelStore
+  interface FleetEvents
+  interface BookingEvents
+  interface CodeEvents
+  interface PickupMessages
+}
+
+' The boundary
+apiPort -- CarrierApi
+apiPort -- RecipientApi
+portalPort -- FleetMonitoring
+lockerPort -- LockerUplink
+lockerPort --( LockerDownlink
+messagingPort --( Messaging
+apiPort --> ApiGateway : <<delegate>>
+portalPort --> LockerFleetService : <<delegate>>
+lockerPort --> LockerFleetService : <<delegate>>
+messagingPort --> NotificationService : <<delegate>>
+ApiGateway -- CarrierApi
+ApiGateway -- RecipientApi
+LockerFleetService -- FleetMonitoring
+LockerFleetService -- LockerUplink
+LockerFleetService --( LockerDownlink
+NotificationService --( Messaging
+
+' Synchronous calls
+BookingService -- Bookings
+ApiGateway --( Bookings
+ParcelDatabase -- ParcelStore
+BookingService --( ParcelStore
+AccessCodeService --( ParcelStore
+
+' Asynchronous events. The subscriber provides the interface.
+BookingService -- FleetEvents
+LockerFleetService --( FleetEvents
+AccessCodeService -- BookingEvents
+BookingService --( BookingEvents
+LockerFleetService -- CodeEvents
+AccessCodeService --( CodeEvents
+NotificationService -- PickupMessages
+AccessCodeService --( PickupMessages
+@enduml
+
+@startuml PH03_PlatformWiring
+mainframe cmp ParcelHubPlatform
+
+interface CarrierApi
+interface RecipientApi
+interface TouchInput
+interface OperatorConsole
+interface Messaging
+
+component ParcelHubPlatform {
+  port hubTouchPort
+  port hubApiPort
+  port hubConsolePort
+  port hubMessagingPort
+  component LockerFirmware <<firmware>>
+  component CloudBackend
+  component OperatorPortal <<webApp>>
+  interface LockerUplink
+  interface LockerDownlink
+  interface FleetMonitoring
+}
+
+hubTouchPort -- TouchInput
+hubApiPort -- CarrierApi
+hubApiPort -- RecipientApi
+hubConsolePort -- OperatorConsole
+hubMessagingPort --( Messaging
+hubTouchPort --> LockerFirmware : <<delegate>>
+hubApiPort --> CloudBackend : <<delegate>>
+hubConsolePort --> OperatorPortal : <<delegate>>
+hubMessagingPort --> CloudBackend : <<delegate>>
+OperatorPortal -- OperatorConsole
+
+CloudBackend -- LockerUplink
+LockerFirmware --( LockerUplink
+LockerFirmware -- LockerDownlink
+CloudBackend --( LockerDownlink
+CloudBackend -- FleetMonitoring
+OperatorPortal --( FleetMonitoring
+@enduml

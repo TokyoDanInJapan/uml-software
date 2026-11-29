@@ -1,0 +1,165 @@
+' The ParcelHub profile (module S1).
+' It defines the stereotypes, the tags and the data types that every other view
+' uses. The course checker reads this file: a stereotype or a tag that is not
+' here is reported.
+
+@startuml PH00_Stereotypes
+mainframe profile ParcelHubProfile: elements
+hide class circle
+hide empty members
+
+class Component <<metaclass>>
+class Node <<metaclass>>
+class Interface <<metaclass>>
+class Class <<metaclass>>
+
+' Every component that ParcelHub builds or runs has one of these kinds.
+abstract class softwareComponent <<stereotype>> {
+  technology : String
+  owningTeam : String
+}
+class firmware <<stereotype>>
+class service <<stereotype>>
+class gateway <<stereotype>>
+class webApp <<stereotype>>
+class dataStore <<stereotype>>
+class systemOfInterest <<stereotype>>
+
+' A platform runs artifacts. The software on it must fit in the memory budget.
+abstract class executionPlatform <<stereotype>> {
+  ramMiB : Integer [0..1]
+  cpuCores : Integer [0..1]
+  memoryBudgetMiB : Integer [0..1]
+}
+class embeddedBoard <<stereotype>>
+class cluster <<stereotype>>
+class server <<stereotype>>
+class managedService <<stereotype>>
+class network <<stereotype>>
+class variationPoint <<stereotype>>
+
+' Every interface states the protocol that carries it.
+abstract class protocol <<stereotype>> {
+  version : String
+}
+class https <<stereotype>>
+class mqtt <<stereotype>>
+class tcp <<stereotype>>
+class inProcess <<stereotype>>
+class gpio <<stereotype>>
+class eventBus <<stereotype>>
+
+' UML has no requirement element, so the profile adds one.
+abstract class requirement <<stereotype>> {
+  id : String
+  text : String
+}
+class stakeholderNeed <<stereotype>> {
+  stakeholder : String
+}
+abstract class verifiableRequirement <<stereotype>> {
+  subject : String
+  constraint : String [0..1]
+}
+class systemRequirement <<stereotype>>
+class softwareRequirement <<stereotype>>
+class testCase <<stereotype>> {
+  id : String
+  subject : String
+  method : String
+  procedure : String
+}
+class testRun <<stereotype>> {
+  id : String
+  release : String
+  system : String
+  verdict : Verdict
+  measured : Real [0..1]
+}
+
+softwareComponent --> Component : <<extension>>
+systemOfInterest --> Component : <<extension>>
+firmware --|> softwareComponent
+service --|> softwareComponent
+gateway --|> softwareComponent
+webApp --|> softwareComponent
+dataStore --|> softwareComponent
+
+executionPlatform --> Node : <<extension>>
+network --> Node : <<extension>>
+variationPoint --> Node : <<extension>>
+embeddedBoard --|> executionPlatform
+cluster --|> executionPlatform
+server --|> executionPlatform
+managedService --|> executionPlatform
+
+protocol --> Interface : <<extension>>
+https --|> protocol
+mqtt --|> protocol
+tcp --|> protocol
+inProcess --|> protocol
+gpio --|> protocol
+eventBus --|> protocol
+
+requirement --> Class : <<extension>>
+testCase --> Class : <<extension>>
+testRun --> Class : <<extension>>
+stakeholderNeed --|> requirement
+verifiableRequirement --|> requirement
+systemRequirement --|> verifiableRequirement
+softwareRequirement --|> verifiableRequirement
+@enduml
+
+@startuml PH00_Relationships
+mainframe profile ParcelHubProfile: relationships
+hide class circle
+hide empty members
+
+class Dependency <<metaclass>>
+class deriveReqt <<stereotype>>
+class satisfy <<stereotype>>
+class verify <<stereotype>>
+class executes <<stereotype>>
+
+deriveReqt --> Dependency : <<extension>>
+satisfy --> Dependency : <<extension>>
+verify --> Dependency : <<extension>>
+executes --> Dependency : <<extension>>
+@enduml
+
+@startuml PH00_DataTypes
+mainframe pkg ParcelHubDataTypes
+hide class circle
+hide empty members
+
+' Quantities. The type gives the unit, so no expression may mix two of them.
+class Seconds <<dataType>>
+class Hours <<dataType>>
+class MiB <<dataType>>
+class Ratio <<dataType>>
+
+enum CompartmentSize {
+  small
+  medium
+  large
+}
+enum DoorState {
+  locked
+  unlocked
+  open
+  jammed
+}
+enum ParcelState {
+  announced
+  inLocker
+  collected
+  expired
+  returned
+}
+enum Verdict {
+  pass
+  fail
+  inconclusive
+  error
+}
+@enduml

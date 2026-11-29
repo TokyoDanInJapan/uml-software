@@ -1,0 +1,16 @@
+' Exercise for module S8. Derive, claim and verify a notification budget.
+
+@startuml S8_NotificationBudget
+mainframe req NotificationBudget
+hide class circle
+hide empty members
+
+class CloudBackend <<component>>
+class "SR-03 Notification delay" as SR_03 <<systemRequirement>>
+
+' TODO 1: add the software requirement SWR_04, "Notification path budget": the
+'         cloud back end shall deliver a notification within 45 seconds. Derive
+'         it from SR_03.
+' TODO 2: claim that CloudBackend satisfies SWR_04.
+' TODO 3: add the test case TC_03, which verifies SWR_04.
+@enduml

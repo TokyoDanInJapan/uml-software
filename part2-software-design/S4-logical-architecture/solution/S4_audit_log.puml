@@ -1,0 +1,31 @@
+' Solution for module S4.
+
+@startuml S4_Components
+mainframe class AuditedCloudBackend
+hide class circle
+hide empty members
+
+class CloudBackend <<component>>
+class AuditedCloudBackend <<component>> {
+  /notificationDelay : Seconds = fleet.processingTime + bookings.processingTime + accessCodes.processingTime + notifications.processingTime + notifications.dispatchDelay + auditLog.processingTime
+}
+class AuditLogService <<component>> <<service>> {
+  processingTime : Seconds = 0.05
+  .. service ..
+  technology = "Rust"
+  owningTeam = "Security"
+}
+
+AuditedCloudBackend --|> CloudBackend
+AuditedCloudBackend *-- "auditLog 1" AuditLogService
+@enduml
+
+@startuml S4_Wiring
+mainframe cmp AuditedCloudBackend
+interface BookingEvents
+interface CodeEvents
+component AuditLogService <<service>>
+
+AuditLogService -- BookingEvents
+AuditLogService -- CodeEvents
+@enduml

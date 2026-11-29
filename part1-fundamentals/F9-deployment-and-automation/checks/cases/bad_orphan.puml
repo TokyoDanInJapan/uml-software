@@ -1,0 +1,6 @@
+@startuml BadOrphan
+artifact OrderServiceImage
+artifact ReportImage
+component OrderService
+OrderServiceImage ..> OrderService : <<manifest>>
+@enduml

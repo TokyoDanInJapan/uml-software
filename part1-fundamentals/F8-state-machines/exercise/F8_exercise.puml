@@ -1,0 +1,21 @@
+' Exercise for module F8. Complete the lifecycle of a background job.
+
+@startuml F8_JobLifecycle
+state Queued
+state Running
+state Succeeded
+state Failed
+state DeadLetter
+state Cancelled
+
+[*] --> Queued
+' TODO 1: from Queued, Dispatch leads to Running and Cancel leads to Cancelled.
+' TODO 2: Running starts a timer on entry and stops it on exit.
+' TODO 3: from Running, Completed leads to Succeeded. Failure leads to Failed.
+'         So does a timeout of 10 minutes.
+' TODO 4: from Failed, Retry leads to Queued while retries < maxRetries, and to
+'         DeadLetter otherwise. Use two guards. Count each retry: the retry to
+'         Queued has the effect retries = retries + 1, and the initial transition
+'         has the effect retries = 0. A job then runs at most maxRetries + 1 times.
+' TODO 5: Succeeded, DeadLetter and Cancelled lead to the final state.
+@enduml

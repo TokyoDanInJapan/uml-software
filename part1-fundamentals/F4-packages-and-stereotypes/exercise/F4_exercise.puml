@@ -1,0 +1,29 @@
+' Exercise for module F4. Complete the profile and use it, and remove a cycle.
+
+@startuml F4_Profile
+class Class <<metaclass>>
+
+' TODO 1: add the stereotype entity, which extends Class.
+' TODO 2: add the stereotype externalService, which extends Class. It has the
+'         tag vendor : String.
+@enduml
+
+@startuml F4_Layers
+package Web {
+  class CheckoutPage
+}
+package Domain {
+  ' TODO 3: give Order the stereotype entity.
+  class Order
+}
+package Payments {
+  ' TODO 4: give CardProcessor the stereotype externalService, with the vendor "PayCo".
+  class CardProcessor
+}
+
+' TODO 5: The packages depend on each other in a cycle. Domain must depend on no
+'         other package. Remove one dependency.
+Web ..> Domain : <<import>>
+Payments ..> Domain : <<import>>
+Domain ..> Payments : <<import>>
+@enduml

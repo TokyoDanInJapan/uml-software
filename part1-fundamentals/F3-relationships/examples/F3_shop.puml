@@ -1,0 +1,29 @@
+' Associations, composition, aggregation, generalisation, realisation, dependency.
+
+@startuml F3_Shop
+skinparam classAttributeIconSize 0
+class Customer
+class Order
+class OrderLine {
+  quantity : Integer
+}
+class Product
+class Category
+abstract class PaymentMethod
+class Card
+class Invoice
+interface Printable {
+  + print() : String
+}
+class PdfWriter
+
+Customer "customer 1" -- "orders 0..*" Order
+Order *-- "lines 1..*" OrderLine
+OrderLine "0..*" --> "product 1" Product
+Category o-- "products 0..*" Product
+Card --|> PaymentMethod
+Invoice --|> PaymentMethod
+Order "0..*" --> "paidWith 0..1" PaymentMethod
+Order ..|> Printable
+Order ..> PdfWriter : <<use>>
+@enduml

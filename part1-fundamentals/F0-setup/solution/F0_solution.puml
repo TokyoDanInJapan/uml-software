@@ -1,0 +1,12 @@
+' Solution for module F0.
+
+@startuml F0_Solution
+class Translator {
+  replicas : Integer = 2
+}
+class Team {
+  name : String
+}
+
+Translator "0..*" -- "owner 1" Team
+@enduml

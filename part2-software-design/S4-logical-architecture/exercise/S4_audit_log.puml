@@ -1,0 +1,25 @@
+' Exercise for module S4. Security wants an audit log of every booking and code.
+
+@startuml S4_Components
+mainframe class AuditedCloudBackend
+hide class circle
+hide empty members
+
+class CloudBackend <<component>>
+
+' TODO 1: add the component AuditLogService, a <<service>>. The Security team
+'         owns it and it uses Rust. Its processing time is 0.05 seconds.
+' TODO 2: add AuditedCloudBackend, which specialises CloudBackend and owns one
+'         AuditLogService (role: auditLog).
+' TODO 3: in AuditedCloudBackend, redefine notificationDelay to add the time of
+'         the audit log. Repeat the sum of CloudBackend and add one term.
+@enduml
+
+@startuml S4_Wiring
+mainframe cmp AuditedCloudBackend
+interface BookingEvents
+interface CodeEvents
+
+' TODO 4: the audit log subscribes to BookingEvents and to CodeEvents. The
+'         subscriber provides the interface.
+@enduml

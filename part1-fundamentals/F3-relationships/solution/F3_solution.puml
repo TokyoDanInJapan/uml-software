@@ -1,0 +1,22 @@
+' Solution for module F3. A team records who looks after its software.
+
+@startuml F3_Exercise
+skinparam classAttributeIconSize 0
+class Team
+class Engineer
+class Service
+abstract class Deployable
+class Endpoint
+class Incident
+interface Monitored {
+  + health() : Boolean
+}
+class AlertFormatter
+
+Team "team 1" -- "members 1..*" Engineer
+Service *-- "endpoints 1..*" Endpoint
+Service --|> Deployable
+Service ..|> Monitored
+Incident "0..*" --> "affected 1..*" Service
+Incident ..> AlertFormatter : <<use>>
+@enduml

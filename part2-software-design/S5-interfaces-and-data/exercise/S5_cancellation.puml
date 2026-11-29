@@ -1,0 +1,24 @@
+' Exercise for module S5. Version 2 of the Carrier API adds cancellation.
+
+@startuml S5_CarrierApiV2
+mainframe class CarrierApiV2
+hide class circle
+hide empty members
+
+interface CarrierApi <<https>>
+
+' TODO 1: add the data types CancellationRequest, with bookingId : String, and
+'         CancellationResponse, with bookingId : String and cancelled : Boolean
+' TODO 2: add the interface CarrierApiV2, which specialises CarrierApi. Its
+'         protocol is https, with the version "REST over HTTP/2".
+' TODO 3: give it the operation
+'         cancelBooking(request : CancellationRequest) : CancellationResponse
+@enduml
+
+@startuml S5_Wiring
+mainframe cmp CarrierApiV2
+component ApiGateway <<gateway>>
+actor "Carrier system" as CarrierSystem
+
+' TODO 4: the gateway provides CarrierApiV2 and the carrier system requires it.
+@enduml

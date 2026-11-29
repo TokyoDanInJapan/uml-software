@@ -1,0 +1,35 @@
+' Exercise for module S7. Some sites have no LTE coverage and no wired network.
+
+@startuml S7_Driver
+mainframe deployment SatelliteDriver
+' TODO 2: the component SatelliteModemDriver is in the artifact SatelliteDriverImage.
+artifact "satellite-driver.ko" as SatelliteDriverImage
+@enduml
+
+@startuml S7_Types
+mainframe class RuralTypes
+hide class circle
+hide empty members
+
+abstract class NetworkConnection <<node>> <<variationPoint>>
+abstract class LockerBoard <<node>> <<variationPoint>>
+
+' TODO 1: add the node type SatelliteModem, a <<network>> that specialises
+'         NetworkConnection.
+' TODO 2: add the component SatelliteModemDriver, a <<firmware>> in C that the
+'         Edge team owns. Its memoryFootprint is 20 MiB.
+' TODO 4: run the check after TODO 3. The software no longer fits on the standard
+'         board. Add the node type LargeBoard, an <<embeddedBoard>> that
+'         specialises LockerBoard, with 1024 MiB of memory, 4 cores and a budget
+'         of 512 MiB.
+@enduml
+
+@startuml S7_RuralNetwork
+mainframe deployment RuralNetwork
+' TODO 3: add the configuration. It has a locker unit with a StandardBoard, the
+'         firmware, the driver and a SatelliteModem. The hosting is a
+'         PublicCluster, as in PH06_CityNetwork. After TODO 4, use the LargeBoard.
+node "board : StandardBoard" as board {
+  artifact "locker-firmware.img" as LockerFirmwareImage
+}
+@enduml

@@ -1,0 +1,24 @@
+' Exercise for module S1. Extend the ParcelHub profile, so that the operations
+' team can record incidents in the model.
+
+@startuml S1_IncidentProfile
+hide class circle
+hide empty members
+
+class Class <<metaclass>>
+
+' TODO 1: add the stereotype incident, which extends Class. Its tags are
+'         id : String, severity : Severity, affects : String and
+'         timeToRestore : Hours [0..1]
+' TODO 2: add the enumeration Severity: minor, major, critical
+@enduml
+
+@startuml S1_Incidents
+hide class circle
+hide empty members
+
+' TODO 3: record incident INC-0042, as a class named INC_0042 with the label
+'         "Doors stay shut". It is critical, it affects DoorDriver and it took
+'         1.5 hours to restore.
+class Placeholder
+@enduml

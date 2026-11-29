@@ -1,0 +1,58 @@
+' Solution for module S6.
+
+@startuml S6_Signals
+mainframe class NewSignals
+hide class circle
+hide empty members
+
+class DoorJammed <<signal>>
+class ReminderDue <<signal>>
+@enduml
+
+@startuml S6_RobustCompartment
+mainframe stm CompartmentController::RobustCompartmentLifecycle
+
+state Available
+state Reserved
+state Depositing
+state Occupied
+state Collecting
+state AwaitingReturn
+state OutOfService
+OutOfService : entry / send EventReported
+
+[*] --> Available
+Available --> Reserved : BookingConfirmed
+Available --> OutOfService : FaultDetected
+Reserved --> Depositing : CourierAuthenticated / send UnlockCommand
+Reserved --> Available : after(24 h)
+Depositing --> Occupied : DoorClosed / send EventReported
+Depositing --> OutOfService : DoorJammed
+Occupied --> Collecting : CodeAccepted / send UnlockCommand
+Occupied --> AwaitingReturn : CodeExpired
+Collecting --> Available : DoorClosed / send EventReported
+Collecting --> OutOfService : DoorJammed
+AwaitingReturn --> Available : ReturnCompleted
+OutOfService --> Available : MaintenanceCompleted
+@enduml
+
+@startuml S6_ParcelWithReminder
+mainframe stm BookingService::ParcelLifecycleWithReminder
+
+state Announced
+state InLocker
+state Reminded
+state Expired
+state Collected
+state Returned
+
+[*] --> Announced
+Announced --> InLocker : ParcelDeposited / send CodeRequested
+InLocker --> Collected : ParcelCollected
+InLocker --> Reminded : after(48 h) / send ReminderDue
+Reminded --> Collected : ParcelCollected
+Reminded --> Expired : after(24 h)
+Expired --> Returned : ParcelReturned
+Collected --> [*]
+Returned --> [*]
+@enduml

@@ -1,0 +1,20 @@
+' Capstone project. Add your diagrams here, or in more files in this folder.
+' Use the names GroceryChain and TemperatureMonitor from the brief.
+
+@startuml S9_UseCases
+mainframe uc ParcelHub
+left to right direction
+
+rectangle "ParcelHub" as ParcelHub {
+  usecase "Deliver chilled food" as DeliverChilledFood
+}
+
+' Step 1: the context. Add GroceryChain, and connect it.
+' Step 2: requirements.
+' Step 3: the logical architecture, with TemperatureMonitor in the firmware.
+' Step 4: interfaces and data.
+' Step 5: behaviour, with the rule of 15 minutes.
+' Step 6: deployment, with refrigeration as a variation point.
+' Step 7: verification.
+' Step 8: a README.md with your decisions and open questions.
+@enduml

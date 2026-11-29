@@ -1,0 +1,62 @@
+' Solution for module S7.
+
+@startuml S7_Driver
+mainframe deployment SatelliteDriver
+artifact "satellite-driver.ko" as SatelliteDriverImage
+component SatelliteModemDriver <<firmware>>
+
+SatelliteDriverImage ..> SatelliteModemDriver : <<manifest>>
+@enduml
+
+@startuml S7_Types
+mainframe class RuralTypes
+hide class circle
+hide empty members
+
+abstract class NetworkConnection <<node>> <<variationPoint>>
+abstract class LockerBoard <<node>> <<variationPoint>>
+
+class SatelliteModem <<node>> <<network>>
+class LargeBoard <<node>> <<embeddedBoard>> {
+  .. embeddedBoard ..
+  ramMiB = 1024
+  cpuCores = 4
+  memoryBudgetMiB = 512
+}
+class SatelliteModemDriver <<component>> <<firmware>> {
+  memoryFootprint : MiB = 20
+  .. firmware ..
+  technology = "C"
+  owningTeam = "Edge"
+}
+
+SatelliteModem --|> NetworkConnection
+LargeBoard --|> LockerBoard
+@enduml
+
+@startuml S7_RuralNetwork
+mainframe deployment RuralNetwork
+
+node "lockerUnit : LockerUnit" as lockerUnit {
+  node "board : LargeBoard" as board {
+    artifact "locker-firmware.img" as LockerFirmwareImage
+    artifact "satellite-driver.ko" as SatelliteDriverImage
+  }
+  node "modem : SatelliteModem" as modem
+}
+node "hosting : PublicCluster" as hosting {
+  artifact "api-gateway" as ApiGatewayImage
+  artifact "booking-service" as BookingServiceImage
+  artifact "access-code-service" as AccessCodeServiceImage
+  artifact "notification-service" as NotificationServiceImage
+  artifact "locker-fleet-service" as LockerFleetServiceImage
+  artifact "operator-portal" as OperatorPortalBundle
+}
+node "database : ManagedDatabase" as database {
+  artifact "parcelhub-schema.sql" as ParcelSchema
+}
+
+board -- modem
+modem "1..*" -- "1" hosting : MQTT over TLS
+hosting -- database
+@enduml

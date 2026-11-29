@@ -1,0 +1,26 @@
+' Exercise for module F3. A team records who looks after its software.
+' Add the relationships. The classes are complete.
+
+@startuml F3_Exercise
+skinparam classAttributeIconSize 0
+class Team
+class Engineer
+class Service
+abstract class Deployable
+class Endpoint
+class Incident
+interface Monitored {
+  + health() : Boolean
+}
+class AlertFormatter
+
+' TODO 1: a team has one or more members (role: members), who are engineers.
+'         An engineer is in exactly one team (role: team).
+' TODO 2: a service is made of one or more endpoints (role: endpoints). An
+'         endpoint cannot exist without its service.
+' TODO 3: a service is a kind of Deployable.
+' TODO 4: a service realises Monitored.
+' TODO 5: an incident affects one or more services (role: affected). An
+'         incident can navigate to its services. A service does not know its incidents.
+' TODO 6: an incident uses AlertFormatter.
+@enduml

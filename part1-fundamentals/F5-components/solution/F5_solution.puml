@@ -1,0 +1,33 @@
+' Solution for module F5.
+
+@startuml F5_Contracts
+skinparam classAttributeIconSize 0
+interface SearchApi {
+  + search(text : String) : String[*]
+}
+interface ProductEvents {
+  + <<signal>> ProductChanged(sku : String)
+}
+@enduml
+
+@startuml F5_Search
+interface SearchApi
+interface ProductEvents
+component Storefront
+component Catalogue
+component Search {
+  port queryPort
+  component QueryService
+  component IndexBuilder
+  interface SearchIndex
+}
+
+queryPort -- SearchApi
+queryPort --> QueryService : <<delegate>>
+QueryService -- SearchApi
+Storefront --( SearchApi
+IndexBuilder -- SearchIndex
+QueryService --( SearchIndex
+IndexBuilder -- ProductEvents
+Catalogue --( ProductEvents
+@enduml
