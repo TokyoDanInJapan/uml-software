@@ -65,7 +65,7 @@ state OutOfService
 OutOfService : entry / send EventReported
 
 [*] --> Available
-Available --> Reserved : BookingConfirmed
+Available --> Reserved : ReserveCompartment
 Available --> OutOfService : FaultDetected
 Reserved --> Depositing : CourierAuthenticated / send UnlockCommand
 Reserved --> Available : after(24 h)
@@ -115,6 +115,9 @@ Announced --> InLocker : ParcelDeposited / send CodeRequested
 InLocker --> Collected : ParcelCollected
 InLocker --> Expired : after(codeValidity)
 Expired --> Returned : ParcelReturned
+' A locker that was offline reports a collection late. It checked the code, so the
+' collection counts.
+Expired --> Collected : ParcelCollected
 Collected --> [*]
 Returned --> [*]
 @enduml
@@ -135,7 +138,7 @@ accessControl -> codeCache : lookUpHash(codeHash)
 codeCache --> accessControl : result
 accessControl --> ui : result
 alt the code is valid
-  accessControl ->> compartmentManager : OpenRequest(compartmentNumber)
+  accessControl ->> compartmentManager : CodeAccepted(compartmentNumber)
   compartmentManager ->> doorDriver : UnlockCommand(compartmentNumber)
   doorDriver ->> compartmentManager : DoorClosed(compartmentNumber)
   compartmentManager ->> cloudConnector : EventReported(bookingId, compartmentNumber)
@@ -154,14 +157,35 @@ participant "accessCodes : AccessCodeService" as accessCodes
 participant "notifications : NotificationService" as notifications
 actor MessagingGateway
 
-locker ->> fleet : DepositEvent(bookingId, compartmentNumber)
-fleet ->> bookings : ParcelDeposited(bookingId)
-bookings ->> accessCodes : CodeRequested(bookingId, recipientPhone)
+locker ->> fleet : DepositEvent(bookingId, compartmentNumber, depositedAt)
+fleet ->> bookings : ParcelDeposited(bookingId, depositedAt)
+bookings ->> accessCodes : CodeRequested(bookingId, recipientPhone, compartmentNumber, depositedAt)
 par the recipient
   accessCodes ->> notifications : PickupCodeReady(bookingId, recipientPhone, pickupCode)
   notifications -> MessagingGateway : send(notification)
 else the locker
-  accessCodes ->> fleet : CodeGenerated(bookingId, codeHash)
-  fleet ->> locker : CodeIssued(bookingId, codeHash, compartmentNumber)
+  accessCodes ->> fleet : CodeGenerated(bookingId, codeHash, compartmentNumber, expiresAt)
+  fleet ->> locker : CodeIssued(bookingId, codeHash, compartmentNumber, expiresAt)
 end
+@enduml
+
+@startuml PH05_ReserveCompartment
+mainframe sd ReserveCompartment
+actor CarrierSystem
+participant "gateway : ApiGateway" as gateway
+participant "bookings : BookingService" as bookings
+participant "database : ParcelDatabase" as database
+participant "fleet : LockerFleetService" as fleet
+participant "cloudConnector : CloudConnector" as cloudConnector
+participant "compartmentManager : CompartmentManager" as compartmentManager
+
+CarrierSystem -> gateway : bookCompartment(request)
+gateway -> bookings : reserve(request)
+bookings -> database : saveBooking(booking)
+database --> bookings
+bookings ->> fleet : ReservationRequested(bookingId, lockerId, compartmentNumber)
+fleet ->> cloudConnector : BookingConfirmed(bookingId, compartmentNumber)
+cloudConnector ->> compartmentManager : ReserveCompartment(bookingId, compartmentNumber)
+bookings --> gateway : response
+gateway --> CarrierSystem : response
 @enduml

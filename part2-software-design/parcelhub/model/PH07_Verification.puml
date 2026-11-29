@@ -82,7 +82,7 @@ class "TC-01 Collection with a valid code" as TC_01 <<testCase>> {
   id = "TC-01"
   subject = ParcelHubPlatform
   method = "test"
-  procedure = "Deposit three parcels in one locker. Enter each code, and check that only the matching door opens."
+  procedure = "Deposit parcels in five compartments. Enter each code, and check that only its own door opens."
 }
 class "TC-04 Door open latency test" as TC_04 <<testCase>> {
   .. tags ..
@@ -103,7 +103,7 @@ class "TC-07 Code storage inspection" as TC_07 <<testCase>> {
   id = "TC-07"
   subject = AccessCodeService
   method = "inspection"
-  procedure = "Review the database schema and a production snapshot for clear-text codes."
+  procedure = "Review the database schema and a production snapshot for clear-text codes, and check that each hash has a salt of its own."
 }
 class "SR-01 Collect with code" as SR_01 <<systemRequirement>>
 class "SWR-02 Unlock path budget" as SWR_02 <<softwareRequirement>>

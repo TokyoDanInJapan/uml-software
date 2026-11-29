@@ -14,7 +14,7 @@ interface CarrierApi <<https>> {
   version = "REST over HTTP/2"
 }
 interface RecipientApi <<https>> {
-  + findParcel(query : ParcelQuery) : ParcelInfo
+  + findParcels(query : ParcelQuery) : ParcelInfo[*]
   .. https ..
   version = "REST over HTTP/2"
 }
@@ -43,8 +43,9 @@ hide class circle
 hide empty members
 
 interface LockerUplink <<mqtt>> {
-  + <<signal>> DepositEvent(bookingId : String, compartmentNumber : Integer)
-  + <<signal>> CollectionEvent(bookingId : String, collectedOffline : Boolean)
+  + <<signal>> DepositEvent(bookingId : String, compartmentNumber : Integer, depositedAt : DateTime)
+  + <<signal>> CollectionEvent(bookingId : String, collectedOffline : Boolean, collectedAt : DateTime)
+  + <<signal>> ReturnEvent(bookingId : String)
   + <<signal>> Heartbeat(lockerId : String, firmwareVersion : String)
   + <<signal>> SyncRequest(lockerId : String)
   .. mqtt ..
@@ -52,7 +53,7 @@ interface LockerUplink <<mqtt>> {
 }
 interface LockerDownlink <<mqtt>> {
   + <<signal>> BookingConfirmed(bookingId : String, compartmentNumber : Integer)
-  + <<signal>> CodeIssued(bookingId : String, codeHash : String, compartmentNumber : Integer)
+  + <<signal>> CodeIssued(bookingId : String, codeHash : String, compartmentNumber : Integer, expiresAt : DateTime)
   + <<signal>> RemoteUnlock(compartmentNumber : Integer)
   + <<signal>> MaintenanceRequested(lockerId : String)
   + <<signal>> MaintenanceCompleted(lockerId : String)
@@ -74,13 +75,14 @@ interface CodeCheck <<inProcess>> {
 }
 interface CodeStore <<inProcess>> {
   + lookUpHash(codeHash : String) : CodeCheckResult
-  + storeHash(bookingId : String, codeHash : String, compartmentNumber : Integer)
+  + storeHash(bookingId : String, codeHash : String, compartmentNumber : Integer, expiresAt : DateTime)
   .. inProcess ..
   version = "1"
 }
 interface DoorRequests <<inProcess>> {
-  + <<signal>> OpenRequest(compartmentNumber : Integer)
-  + <<signal>> ReserveRequest(bookingId : String, compartmentNumber : Integer)
+  + <<signal>> CodeAccepted(compartmentNumber : Integer)
+  + <<signal>> CourierAuthenticated(compartmentNumber : Integer)
+  + <<signal>> ReserveCompartment(bookingId : String, compartmentNumber : Integer)
   .. inProcess ..
   version = "1"
 }
@@ -110,13 +112,15 @@ hide empty members
 
 interface Bookings <<https>> {
   + reserve(request : BookingRequest) : BookingResponse
-  + parcelFor(query : ParcelQuery) : ParcelInfo
+  + parcelsFor(query : ParcelQuery) : ParcelInfo[*]
   .. https ..
   version = "gRPC"
 }
 interface ParcelStore <<tcp>> {
-  + save(bookingId : String)
-  + find(bookingId : String) : ParcelInfo
+  + saveBooking(booking : BookingRecord)
+  + findBooking(bookingId : String) : BookingRecord
+  + findByPhone(recipientPhone : String) : BookingRecord[*]
+  + saveCode(bookingId : String, codeHash : String, expiresAt : DateTime)
   .. tcp ..
   version = "PostgreSQL wire protocol over TLS"
 }
@@ -127,19 +131,24 @@ interface FleetMonitoring <<https>> {
   version = "REST over HTTP/2"
 }
 interface FleetEvents <<eventBus>> {
-  + <<signal>> ParcelDeposited(bookingId : String)
+  + <<signal>> ParcelDeposited(bookingId : String, depositedAt : DateTime)
   + <<signal>> ParcelCollected(bookingId : String)
   + <<signal>> ParcelReturned(bookingId : String)
   .. eventBus ..
   version = "CloudEvents 1.0"
 }
+interface LockerCommands <<eventBus>> {
+  + <<signal>> ReservationRequested(bookingId : String, lockerId : String, compartmentNumber : Integer)
+  .. eventBus ..
+  version = "CloudEvents 1.0"
+}
 interface BookingEvents <<eventBus>> {
-  + <<signal>> CodeRequested(bookingId : String, recipientPhone : String)
+  + <<signal>> CodeRequested(bookingId : String, recipientPhone : String, compartmentNumber : Integer, depositedAt : DateTime)
   .. eventBus ..
   version = "CloudEvents 1.0"
 }
 interface CodeEvents <<eventBus>> {
-  + <<signal>> CodeGenerated(bookingId : String, codeHash : String)
+  + <<signal>> CodeGenerated(bookingId : String, codeHash : String, compartmentNumber : Integer, expiresAt : DateTime)
   .. eventBus ..
   version = "CloudEvents 1.0"
 }
@@ -160,7 +169,7 @@ class BookingRequest <<dataType>> {
   parcelId : String
   size : CompartmentSize
   recipientPhone : String
-  preferredLockerId : String
+  preferredLockerId : String [0..1]
 }
 class BookingResponse <<dataType>> {
   bookingId : String
@@ -174,7 +183,16 @@ class ParcelQuery <<dataType>> {
 class ParcelInfo <<dataType>> {
   bookingId : String
   lockerId : String
-  state : ParcelState
+  parcelState : ParcelState
+}
+class BookingRecord <<dataType>> {
+  bookingId : String
+  parcelId : String
+  recipientPhone : String
+  lockerId : String
+  compartmentNumber : Integer
+  parcelState : ParcelState
+  depositedAt : DateTime [0..1]
 }
 class Notification <<dataType>> {
   recipientPhone : String
@@ -212,9 +230,8 @@ hide class circle
 hide empty members
 
 ' Signals that a component raises for its own state machines. No interface
-' carries them.
-class CourierAuthenticated <<signal>>
-class CodeAccepted <<signal>>
+' carries them. The code cache raises CodeExpired from the time in CodeIssued, so a
+' code also expires offline.
 class CodeExpired <<signal>>
 class ReturnCompleted <<signal>>
 class SelfTestPassed <<signal>>

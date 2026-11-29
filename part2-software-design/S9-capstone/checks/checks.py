@@ -3,8 +3,7 @@
 The rules of the case study check whether the deliverables fit together.
 """
 
-from compare import duration
-from rules import configurations
+from rules import configurations, trigger_seconds
 
 CASE_STUDY = "PH0"
 
@@ -29,8 +28,8 @@ def check(m, r):
              "step 3: TemperatureMonitor provides or requires an interface.")
     r.expect(new(m.of_kind("interface")), "step 4: at least one new interface.")
     r.expect([e for e in new(m.of_kind("dataType")) if e.attributes], "step 4: at least one new data type with attributes.")
-    timeouts = [(d, t) for d in new_diagrams("state") for t in d.transitions if duration(t.trigger) == 900]
-    r.expect(timeouts, "step 5: a state machine with the trigger after(15 min).")
+    timeouts = [(d, t) for d in new_diagrams("state") for t in d.transitions if 0 < (trigger_seconds(m, d.owner, t.trigger) or 0) <= 900]
+    r.expect(timeouts, "step 5: a state machine with a timeout of at most 15 minutes.")
     r.expect(any("send " in (t.effect or "") or t.dst in d.states and "send " in d.states[t.dst].behaviours.get("entry", "")
                  for d, t in timeouts),
              "step 5: after the timeout, the state machine sends a signal, so that another component can act.")

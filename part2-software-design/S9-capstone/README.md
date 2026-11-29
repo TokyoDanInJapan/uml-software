@@ -27,7 +27,7 @@ Use two names from this brief, so that the checker can find your work: `GroceryC
 | 2 | Requirements | At least one stakeholder need and three system requirements. At least two of them have a constraint. | S3 |
 | 3 | Logical architecture | The temperature monitor in the locker firmware, and any cloud changes. A derived attribute for each new property. | S4 |
 | 4 | Interfaces and data | New interfaces and at least one new data type. | S5 |
-| 5 | Behaviour | A state machine with a 15-minute timeout. A change to a workflow, if collection or deposit changes. | S6 |
+| 5 | Behaviour | A state machine with a timeout that meets the 15-minute rule. A change to a workflow, if collection or deposit changes. | S6 |
 | 6 | Deployment | Refrigeration as a variation point. A configuration that uses it. | S7 |
 | 7 | Verification | At least one software requirement. Claims. At least one test case. | S8 |
 | 8 | Review | A `README.md` in your folder, with your design decisions and open questions. | All |

@@ -20,7 +20,7 @@ class "TC-03 Notification delay test" as TC_03 <<testCase>> {
   id = "TC-03"
   subject = CloudBackend
   method = "test"
-  procedure = "Send 1000 deposit events, and measure the time until the messaging gateway receives each notification."
+  procedure = "Publish 50 deposit events, and measure the time until a stub of the messaging gateway receives each notification."
 }
 
 SWR_04 ..> SR_03 : <<deriveReqt>>

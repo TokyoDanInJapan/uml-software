@@ -23,7 +23,7 @@ interface CarrierApi <<https>> {
   version = "REST over HTTP/2"
 }
 interface LockerUplink <<mqtt>> {
-  + <<signal>> DepositEvent(bookingId : String, compartmentNumber : Integer)
+  + <<signal>> DepositEvent(bookingId : String, compartmentNumber : Integer, depositedAt : DateTime)
   + <<signal>> Heartbeat(lockerId : String, firmwareVersion : String)
   .. mqtt ..
   version = "5.0"
@@ -51,7 +51,7 @@ class BookingRequest <<dataType>> {
   parcelId : String
   size : CompartmentSize
   recipientPhone : String
-  preferredLockerId : String
+  preferredLockerId : String [0..1]
 }
 class BookingResponse <<dataType>> {
   bookingId : String
@@ -63,6 +63,9 @@ class BookingResponse <<dataType>> {
 
 `[0..1]` says that a field is optional. A rejected booking has no locker. Model the fields that the design depends on. The
 full schema stays with the code.
+
+An event carries the time at which it happened, such as `depositedAt`. A locker can be offline, so the time of arrival says
+little. `CodeIssued` carries `expiresAt`, so a locker can expire a code without the cloud.
 
 Some messages carry security decisions. `CodeIssued` carries a hash, so the cloud never sends a code to a locker in clear
 text. In the cloud, only `PickupCodeReady` carries the code, on its way to the recipient. At the locker, the recipient

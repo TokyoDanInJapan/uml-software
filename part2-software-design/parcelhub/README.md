@@ -50,12 +50,31 @@ The first command checks the case study and then every module.
 | SR-06 API availability | at least 0.995 | about 0.9984 | Product of gateway, booking service and database availability |
 | SR-07 No clear-text codes | true | true | Both code stores keep hashes only |
 
+## What the model leaves out
+
+The case study stays small enough to teach. A real design needs more:
+
+- Duplicate and reordered reports. The events carry the time at which they happened, but no model says how to handle a report that arrives twice.
+- The clock of a locker. A code expires offline by the clock of the locker, and no model limits the drift.
+- Transport. The computed delays leave out MQTT, the event bus and retries. SR-03 applies while the locker is online.
+- Proof of salted hashes. The design states that the stores keep only hashes. TC-07 inspects the salts.
+- The audit log of module S4 delays each event until it is written. The model has the delay, and no acknowledgement message.
+
 ## Differences from the companion courses
 
 The [SysML v2 course](https://github.com/TokyoDanInJapan/sysml-software) and the
-[RDF course](https://github.com/TokyoDanInJapan/rdf-software) use the same values. The UML model differs in three places:
+[RDF course](https://github.com/TokyoDanInJapan/rdf-software) use the same scenario, the same requirements SR-01 to SR-07 and
+the same design values. They differ in these points:
 
-- `BookingService` holds the code validity, because its parcel lifecycle uses it as a timeout.
-- The notification service gets the code in `PickupCodeReady`. No service stores it, so the Recipient API returns the state
-  of a parcel and no code.
-- Events between services use an event bus. Only calls inside the firmware are in-process.
+| Topic | UML | SysML v2 | RDF |
+| ----- | --- | -------- | --- |
+| Owner of the code validity | `BookingService` | `AccessCodeService` | Access code service |
+| Internal interfaces | Every one, with operations | Ports and items, with some plain connections | Calls and events, without payloads |
+| Operator portal | `OperatorConsole`, and `FleetMonitoring` on the fleet service | A plain connection to the cloud | Calls the API gateway |
+| Courier code | A signal of its own | The same message as a pickup code | The same message as a pickup code |
+| Rural lockers (S7) | A larger board | Stops at the constraint that fails | A larger board |
+| Memory budget | Checked against half of the memory | 256 MiB as a number | Checked against half of the memory |
+| Test runs | TC-05 has not run | No results recorded | All runs passed |
+| Capstone alerts | The notification service | A cold chain service | A cold chain service |
+
+The test runs are examples. Nobody ran these tests.

@@ -236,6 +236,7 @@ component CloudBackend {
   interface BookingEvents
   interface CodeEvents
   interface PickupMessages
+  interface LockerCommands
 }
 
 ' The boundary
@@ -272,6 +273,8 @@ LockerFleetService -- CodeEvents
 AccessCodeService --( CodeEvents
 NotificationService -- PickupMessages
 AccessCodeService --( PickupMessages
+LockerFleetService -- LockerCommands
+BookingService --( LockerCommands
 @enduml
 
 @startuml PH03_PlatformWiring

@@ -14,14 +14,15 @@ from dataclasses import dataclass, field
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tools"))
 
-from compare import comparison, same_trigger  # noqa: E402
-from evaluate import CannotEvaluate, evaluate, holds, names_in, value  # noqa: E402
+from compare import comparison, duration, same_trigger  # noqa: E402
+from evaluate import CannotEvaluate, evaluate, holds, names_in, typed, value  # noqa: E402
 from umlmodel import Diagram, Model, Transition, all_steps  # noqa: E402
 
 PRIMITIVES = {"String", "Integer", "Real", "Boolean"}
 UML_KEYWORDS = {"use", "include", "extend", "manifest", "deploy", "delegate", "extension", "import", "create"}
 METACLASS_OF = {"component": "Component", "node": "Node", "interface": "Interface", "class": "Class"}
 REQUIREMENTS = {"stakeholderNeed", "systemRequirement", "softwareRequirement"}
+UNIT_SECONDS = {"Seconds": 1, "Minutes": 60, "Hours": 3600}
 METHODS = {"test", "inspection", "analysis", "demonstration"}
 
 
@@ -292,7 +293,7 @@ def check_interfaces(m: Model, r) -> None:
     used = {a.type for e in m.elements.values() for a in e.attributes.values()}
     for i in m.of_kind("interface"):
         for op in i.operations.values():
-            used |= {kind for _, kind in op.params} | {op.returns}
+            used |= {re.sub(r"\[.*\]$", "", kind or "") for kind in [*(k for _, k in op.params), op.returns]}
     for e in m.of_kind("dataType"):
         if e.attributes and e.name not in used:
             r.fail(f"{e.name}: No operation uses this data type.")
@@ -342,6 +343,18 @@ def check_sequence(m: Model, d: Diagram, r) -> None:
             r.fail(f"{d.name}: {x.name} takes {len(operation.params)} argument(s).")
 
 
+def trigger_seconds(m: Model, owner: str | None, trigger: str | None) -> float | None:
+    """The seconds of a time event. The duration is a number with a unit, or an expression of the owner."""
+    if duration(trigger) is not None:
+        return duration(trigger)
+    match = re.fullmatch(r"after\s*\((.+)\)", trigger or "")
+    try:
+        result, unit = typed(m, owner, match[1]) if match and owner else (None, None)
+    except CannotEvaluate:
+        return None
+    return result * UNIT_SECONDS[unit] if unit in UNIT_SECONDS else None
+
+
 def transitions_from(d: Diagram, state: str) -> list[Transition]:
     """The transitions that can leave a state, with those of the states around it."""
     found, current = [], state
@@ -389,11 +402,8 @@ def check_state_machine(m: Model | None, d: Diagram, r, known: set[str] | None =
         return
     for t in d.transitions:
         trigger = t.trigger or ""
-        named = re.fullmatch(rf"after\((\w+)\)", trigger)
-        if named and d.owner:
-            a = m.attribute(d.owner, named[1])
-            if a is None or a.type not in ("Seconds", "Hours", "Minutes"):
-                r.fail(f"{d.name}: {d.owner} has no duration {named[1]}, so nothing says when {trigger} fires.")
+        if trigger.startswith("after") and d.owner and trigger_seconds(m, d.owner, trigger) is None:
+            r.fail(f"{d.name}: {d.owner} has no duration for {trigger}, so nothing says when it fires.")
         if trigger and not re.match(r"^(after|when)\(.+\)$", trigger) and trigger not in known:
             r.fail(f"{d.name}: the trigger {trigger} is not a signal of the model.")
     effects = [t.effect for t in d.transitions if t.effect]
@@ -425,9 +435,9 @@ def check_timeouts(m: Model, r) -> None:
     """A long duration of an owner is a timeout of one of its state machines, so the two cannot drift apart."""
     machines = [d for d in m.diagrams.values() if d.kind == "state" and d.owner]
     for owner in sorted({d.owner for d in machines}):
-        used = {t.trigger for d in machines if d.owner == owner for t in d.transitions}
+        used = " ".join(t.trigger or "" for d in machines if d.owner == owner for t in d.transitions)
         for a in (m.get(owner).attributes.values() if m.get(owner) else ()):
-            if a.type == "Hours" and f"after({a.name})" not in used:
+            if a.type in ("Hours", "Minutes") and not re.search(rf"after\(.*\b{a.name}\b.*\)", used):
                 r.fail(f"{owner}.{a.name}: no state machine of {owner} uses this duration, with after({a.name}).")
 
 
@@ -509,6 +519,10 @@ def check_deployment(m: Model, r) -> None:
     for a in m.of_kind("artifact"):
         if not m.rels(src=a.name, stereotype="manifest"):
             r.fail(f"{a.name}: An artifact manifests at least one component.")
+    for e in m.of_kind("node"):
+        budget, ram = e.tags.get("memoryBudgetMiB"), e.tags.get("ramMiB")
+        if budget and ram and fits(m, budget, "Integer") and fits(m, ram, "Integer") and 2 * int(budget) > int(ram):
+            r.fail(f"{e.name}: the budget of {budget} MiB is more than half of the {ram} MiB.")
     points = [e.name for e in m.with_stereotype("variationPoint")]
     for d in configurations(m):
         placed = d.placed

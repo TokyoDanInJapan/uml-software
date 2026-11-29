@@ -12,7 +12,7 @@ class AuditedCloudBackend <<component>> {
 class AuditLogService <<component>> <<service>> {
   processingTime : Seconds = 0.05
   .. service ..
-  technology = "Rust"
+  technology = "Go"
   owningTeam = "Security"
 }
 

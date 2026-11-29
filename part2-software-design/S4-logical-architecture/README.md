@@ -152,7 +152,8 @@ expression in any language. The course tools read a small part of OCL, and evalu
 
 ## Exercise
 
-Security wants an audit log of every booking and every code. Open
+Security wants an audit log of every booking and of the issue of every code. The log keeps the hash, never the code. Each
+event waits until the log has written it, so the log is a stage on the notification path. Open
 [`exercise/S4_audit_log.puml`](exercise/S4_audit_log.puml) and complete the four TODOs. The audit log adds 0.05 s to the
 notification path, so `notificationDelay` becomes 20.65 s. The check makes each stage slower in turn, and expects the
 total to follow. SR-03 still holds.

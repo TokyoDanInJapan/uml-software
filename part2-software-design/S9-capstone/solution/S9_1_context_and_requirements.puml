@@ -32,7 +32,6 @@ mainframe pkg ColdChainTypes
 hide class circle
 hide empty members
 class Celsius <<dataType>>
-class Minutes <<dataType>>
 @enduml
 
 @startuml S9_BlackBox
@@ -43,6 +42,7 @@ class ParcelHubSystem <<component>> <<systemOfInterest>> {
   coldestTemperature : Celsius
   warmestTemperature : Celsius
   unsafeAfter : Minutes
+  unsafeAlertDelay : Seconds
 }
 @enduml
 
@@ -75,11 +75,20 @@ class "SR-10 Highest temperature" as SR_10 <<systemRequirement>> {
 class "SR-11 Unsafe parcel" as SR_11 <<systemRequirement>> {
   .. tags ..
   id = "SR-11"
-  text = "The system shall mark a parcel as unsafe after no more than 15 minutes outside the temperature range, and shall then refuse collection."
+  text = "The system shall refuse the pickup code of a chilled parcel that has been outside the temperature range for 15 minutes."
   subject = ParcelHubSystem
   constraint = "unsafeAfter <= 15"
 }
 
+class "SR-12 Unsafe parcel alert" as SR_12 <<systemRequirement>> {
+  .. tags ..
+  id = "SR-12"
+  text = "The system shall alert the grocery chain within 5 minutes after a parcel becomes unsafe, if the locker is online, and otherwise within 5 minutes after it is online again."
+  subject = ParcelHubSystem
+  constraint = "unsafeAlertDelay <= 300"
+}
+
+SR_12 ..> SN_06 : <<deriveReqt>>
 SR_09 ..> SN_06 : <<deriveReqt>>
 SR_10 ..> SN_06 : <<deriveReqt>>
 SR_11 ..> SN_06 : <<deriveReqt>>

@@ -135,6 +135,8 @@ hide empty members
 ' Quantities. The type gives the unit, so no expression may mix two of them.
 class Seconds <<dataType>>
 class Hours <<dataType>>
+class Minutes <<dataType>>
+class DateTime <<dataType>>
 class MiB <<dataType>>
 class Ratio <<dataType>>
 

@@ -85,7 +85,7 @@ For each message, the rules ask three things:
 
 ```plantuml
 [*] --> Available
-Available --> Reserved : BookingConfirmed
+Available --> Reserved : ReserveCompartment
 Available --> OutOfService : FaultDetected
 Reserved --> Depositing : CourierAuthenticated / send UnlockCommand
 Reserved --> Available : after(24 h)
@@ -98,6 +98,9 @@ a rule requires the attribute.
 
 Each other trigger is a signal of the model. It is a reception of an interface in `PH04_Interfaces.puml`, or an internal signal.
 A signal after `send` must exist too.
+
+An expired parcel still accepts `ParcelCollected`. A locker that was offline reports a collection late, and the cloud may
+have expired the parcel in between.
 
 `PH05_LockerOperatingMode` has two regions. A locker can be offline and in maintenance at the same time, so connectivity
 and service mode are independent.
@@ -112,7 +115,7 @@ and service mode are independent.
 | The arrow matches the operation | A sender that waits for a signal |
 | One initial transition, every state reachable, no dead ends | A broken lifecycle |
 | No two transitions that can fire together | An ambiguous lifecycle |
-| A named duration is an attribute of the owner | A timeout that nothing defines |
+| A duration expression can be evaluated for the owner | A timeout that nothing defines |
 | A duration in hours of the owner is one of its timeouts | A limit that the behaviour ignores |
 | A trigger is a signal | An event that nobody can send |
 
@@ -127,7 +130,7 @@ python tools/show.py transitions part2-software-design/parcelhub/model/PH05_Beha
 
 ## Worked example
 
-1. Draw the seven diagrams of [`PH05_Behaviour.puml`](../parcelhub/model/PH05_Behaviour.puml).
+1. Draw the eight diagrams of [`PH05_Behaviour.puml`](../parcelhub/model/PH05_Behaviour.puml).
 2. In `PH05_CollectParcelFlow`, change the partition of "Look up the hash" to `BookingService`. Run
    `python tools/check.py --course`. The rule says that the step runs outside the locker firmware. Undo the change.
 3. In `PH05_CollectParcel`, change `ui -> accessControl` to `ui ->> accessControl`. Read the report and undo the change.
@@ -146,10 +149,11 @@ Open [`exercise/S6_behaviour.puml`](exercise/S6_behaviour.puml) and complete the
 
 1. Add the signals `DoorJammed` and `ReminderDue`. Remove the placeholder class.
 2. A door can jam. Copy the compartment lifecycle and add transitions from `Depositing` and `Collecting` to `OutOfService`.
-3. Recipients forget parcels. Copy the parcel lifecycle and add a reminder after 48 hours. The two timeouts are now numbers
-   that add up to 72. Say what can go wrong when `codeValidity` changes, and how an attribute would help.
+3. Recipients forget parcels. Copy the parcel lifecycle and add a reminder after 48 hours. The two timeouts follow
+   `reminderDelay` and `codeValidity`, so they still add up when someone changes one. The check changes `codeValidity` to
+   prove it.
 
-Run `python tools/check.py S6`. The starting file has 12 problems. The solution is in
+Run `python tools/check.py S6`. The starting file has 13 problems. The solution is in
 [`solution/S6_behaviour.puml`](solution/S6_behaviour.puml).
 
 ## Further reading

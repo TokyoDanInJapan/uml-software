@@ -56,7 +56,7 @@ class "SR-02 Code validity period" as SR_02 <<systemRequirement>> {
 class "SR-03 Notification delay" as SR_03 <<systemRequirement>> {
   .. tags ..
   id = "SR-03"
-  text = "The system shall notify the recipient within 60 seconds after the courier closes the door."
+  text = "The system shall notify the recipient within 60 seconds after the courier closes the door, if the locker is online."
   subject = ParcelHubSystem
   constraint = "notificationDelay <= 60"
 }

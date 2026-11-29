@@ -5,6 +5,9 @@ mainframe class NewSignals
 hide class circle
 hide empty members
 
+class BookingService <<component>> <<service>> {
+  reminderDelay : Hours = 48
+}
 class DoorJammed <<signal>>
 class ReminderDue <<signal>>
 @enduml
@@ -22,7 +25,7 @@ state OutOfService
 OutOfService : entry / send EventReported
 
 [*] --> Available
-Available --> Reserved : BookingConfirmed
+Available --> Reserved : ReserveCompartment
 Available --> OutOfService : FaultDetected
 Reserved --> Depositing : CourierAuthenticated / send UnlockCommand
 Reserved --> Available : after(24 h)
@@ -49,10 +52,11 @@ state Returned
 [*] --> Announced
 Announced --> InLocker : ParcelDeposited / send CodeRequested
 InLocker --> Collected : ParcelCollected
-InLocker --> Reminded : after(48 h) / send ReminderDue
+InLocker --> Reminded : after(reminderDelay) / send ReminderDue
 Reminded --> Collected : ParcelCollected
-Reminded --> Expired : after(24 h)
+Reminded --> Expired : after(codeValidity - reminderDelay)
 Expired --> Returned : ParcelReturned
+Expired --> Collected : ParcelCollected
 Collected --> [*]
 Returned --> [*]
 @enduml

@@ -8,19 +8,26 @@ hide empty members
 class ParcelHubPlatform <<component>> {
   /coldestTemperature : Celsius = locker.temperatureMonitor.coldest
   /warmestTemperature : Celsius = locker.temperatureMonitor.warmest
-  /unsafeAfter : Minutes = locker.temperatureMonitor.timeout
+  /unsafeAfter : Minutes = locker.temperatureMonitor.chilled.timeout + locker.temperatureMonitor.samplingInterval
+  /unsafeAlertDelay : Seconds = locker.temperatureMonitor.processingTime + cloud.fleet.processingTime + cloud.notifications.processingTime + 2
 }
 class LockerFirmware <<component>> <<firmware>>
 class TemperatureMonitor <<component>> <<firmware>> {
   coldest : Celsius = 3
   warmest : Celsius = 7
-  timeout : Minutes = 15
+  samplingInterval : Minutes = 0.5
+  processingTime : Seconds = 0.05
   memoryFootprint : MiB = 12
   .. firmware ..
   technology = "Rust"
   owningTeam = "Edge"
 }
-class ChilledCompartmentController
+' A controller exists from the deposit until the parcel leaves the compartment.
+' A breach can start one sampling interval before the reading that shows it, so the
+' requirement counts both. The time to process a reading is left out.
+class ChilledCompartmentController {
+  timeout : Minutes = 14
+}
 
 LockerFirmware *-- "temperatureMonitor 1" TemperatureMonitor
 TemperatureMonitor *-- "chilled 0..*" ChilledCompartmentController
@@ -140,7 +147,11 @@ Unsafe : entry / send BlockCode, send ParcelUnsafe
 [*] --> Safe
 Safe --> OutOfRange : TemperatureOutOfRange
 OutOfRange --> Safe : TemperatureInRange
-OutOfRange --> Unsafe : after(15 min)
+OutOfRange --> Unsafe : after(timeout)
+' The lifecycle ends when the parcel is out, not when the code is accepted.
+Safe --> [*] : ParcelCollected
+OutOfRange --> [*] : ParcelCollected
+Unsafe --> [*] : ParcelCollected
 Unsafe --> [*] : UnsafeParcelRemoved
 @enduml
 
@@ -240,12 +251,13 @@ class TemperatureMonitor <<component>> <<firmware>>
 class "SR-09 Lowest temperature" as SR_09 <<systemRequirement>>
 class "SR-10 Highest temperature" as SR_10 <<systemRequirement>>
 class "SR-11 Unsafe parcel" as SR_11 <<systemRequirement>>
-class "SWR-05 Unsafe parcel timer" as SWR_05 <<softwareRequirement>> {
+class "SR-12 Unsafe parcel alert" as SR_12 <<systemRequirement>>
+class "SWR-05 Temperature sampling" as SWR_05 <<softwareRequirement>> {
   .. tags ..
   id = "SWR-05"
-  text = "The temperature monitor shall start the timer at the first reading outside the range, and shall stop it after 15 minutes."
+  text = "The temperature monitor shall read each chilled compartment at least once a minute."
   subject = TemperatureMonitor
-  constraint = "timeout <= 15"
+  constraint = "samplingInterval <= 1"
 }
 class "TC-09 Temperature range test" as TC_09 <<testCase>> {
   .. tags ..
@@ -254,20 +266,37 @@ class "TC-09 Temperature range test" as TC_09 <<testCase>> {
   method = "test"
   procedure = "Run a refrigerated locker for 24 hours at an outside temperature of 35, then of -10 degrees Celsius. Record the coldest and the warmest reading."
 }
-class "TC-11 Cold chain test" as TC_11 <<testCase>> {
+class "TC-11 Unsafe parcel test" as TC_11 <<testCase>> {
   .. tags ..
   id = "TC-11"
-  subject = TemperatureMonitor
+  subject = ParcelHubPlatform
   method = "test"
-  procedure = "Heat a compartment to 9 degrees Celsius. After 15 minutes, check that the locker refuses the code, with and without a network, and that the grocery chain is told."
+  procedure = "Offline, bring a compartment above 8 degrees Celsius at a known time. In separate runs, enter the code once, after 12 and after 15 minutes. The first must be accepted. The second must be refused, and the log must show that the block is the reason. Repeat below 2 degrees."
+}
+class "TC-12 Unsafe parcel alert test" as TC_12 <<testCase>> {
+  .. tags ..
+  id = "TC-12"
+  subject = ParcelHubPlatform
+  method = "test"
+  procedure = "Make a parcel unsafe on an online locker, and measure the time to the alert. Repeat offline, reconnect, and measure from the reconnection."
+}
+class "TC-14 Sampling inspection" as TC_14 <<testCase>> {
+  .. tags ..
+  id = "TC-14"
+  subject = TemperatureMonitor
+  method = "inspection"
+  procedure = "Read the log of the temperature monitor for one day, and find the longest time between two readings."
 }
 
 SWR_05 ..> SR_11 : <<deriveReqt>>
 ParcelHubPlatform ..> SR_09 : <<satisfy>>
 ParcelHubPlatform ..> SR_10 : <<satisfy>>
 ParcelHubPlatform ..> SR_11 : <<satisfy>>
+ParcelHubPlatform ..> SR_12 : <<satisfy>>
 TemperatureMonitor ..> SWR_05 : <<satisfy>>
 TC_09 ..> SR_09 : <<verify>>
 TC_09 ..> SR_10 : <<verify>>
-TC_11 ..> SWR_05 : <<verify>>
+TC_11 ..> SR_11 : <<verify>>
+TC_12 ..> SR_12 : <<verify>>
+TC_14 ..> SWR_05 : <<verify>>
 @enduml
